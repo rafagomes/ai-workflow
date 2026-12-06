@@ -96,7 +96,7 @@ What differs from Claude Code:
 
 The spec defines the outcome. The writer tests the change and exercises the affected flow. A fresh reviewer checks the committed revision before the PR becomes ready.
 
-![Workflow from spec or bug report through implementation, optional recipe setup, runtime verification, draft PR and fresh review, to ready after the gates clear.](docs/assets/workflow.svg)
+![Workflow from spec or bug report through implementation and runtime verification when applicable, with optional recipe setup, then draft PR, fresh review, and readiness after the gates clear.](docs/assets/workflow.svg)
 
 [See the PR review and merge decisions](docs/TRUNK_BASED_WORKFLOW.md#from-draft-to-merge), including the conditions for an authorized Autopilot merge.
 

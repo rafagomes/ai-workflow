@@ -1,77 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="450" viewBox="0 0 820 450" role="img" aria-labelledby="title description">
-  <title id="title">From spec to ready</title>
-  <desc id="description">Start with a spec or bug report. Implement and test with feature or fix, then use verify to replay observable behavior when applicable. An optional setup-verification step provides a proven recipe. Commit and open a draft PR. A fresh reviewer replays required acceptance at the current head. When the gates clear, the PR is ready for review.</desc>
-  <defs>
-    <linearGradient id="surface" x2="1" y2="1">
-      <stop stop-color="#142537"/>
-      <stop offset="1" stop-color="#101a26"/>
-    </linearGradient>
-    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
-      <circle cx="1" cy="1" r="1" fill="#466282" opacity=".34"/>
-    </pattern>
-  </defs>
-
-  <rect x="1" y="1" width="818" height="448" rx="26" fill="url(#surface)" stroke="#35516e" stroke-width="2"/>
-  <path d="M42 101h736M42 270h736" fill="none" stroke="#456382" opacity=".6"/>
-  <path d="M42 112h736v146H42zM42 282h736v124H42z" fill="url(#grid)"/>
-
-  <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
-    <text x="42" y="58" fill="#f4f8ff" font-size="31" font-weight="700">From spec to ready</text>
-    <text x="43" y="82" fill="#b7c9df" font-size="15">Implementation, runtime evidence, and fresh review</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="136" viewBox="0 0 640 136" role="img" aria-labelledby="title description">
+  <title id="title">From spec to fresh review</title>
+  <desc id="description">Start with a spec or bug report. Implement and test the change. Replay the real user flow when applicable. Open a draft and get a fresh review of its current commit.</desc>
+  <rect x="1" y="1" width="638" height="134" rx="18" fill="#142538" stroke="#45617e" stroke-width="2"/>
+  <path d="M83 51h474M155 45l6 6-6 6m154-12 6 6-6 6m154-12 6 6-6 6" fill="none" stroke="#81b7fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#172e47" stroke="#9dcaff" stroke-width="2">
+    <circle cx="83" cy="51" r="15"/>
+    <circle cx="237" cy="51" r="15"/>
+    <circle cx="391" cy="51" r="15"/>
   </g>
-
-  <rect x="543" y="37" width="235" height="51" rx="12" fill="#202d38" stroke="#a88a57"/>
-  <text x="557" y="57" fill="#f6d39d" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="650">Optional: save a proven recipe</text>
-  <text x="557" y="77" fill="#e7edf4" font-family="ui-monospace, monospace" font-size="13">/wf:setup-verification</text>
-  <path d="M692 88v75" fill="none" stroke="#e2b97a" stroke-width="1.5" stroke-dasharray="3 6" stroke-linecap="round"/>
-
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
-    <path d="M111 161H384M415 161H677" stroke="#6193d3"/>
-    <path d="M708 161h49q22 0 22 22v119q0 22-22 22h-49" stroke="#6193d3"/>
-    <path d="M677 324H415" stroke="#6193d3"/>
-    <path d="M384 324H111" stroke="#62bfa8"/>
-    <path d="m254 156 7 5-7 5m284-10 7 5-7 5m236 82 5 7 5-7m-258 71-7 5 7 5" stroke="#a7ccff"/>
-    <path d="m240 319-7 5 7 5" stroke="#8cf6d0"/>
+  <circle cx="557" cy="51" r="15" fill="#123e38" stroke="#80e0c1" stroke-width="2"/>
+  <g fill="none" stroke="#c6e1ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M78 44h10v14H78zM81 48h4m-4 4h4"/>
+    <path d="m233 47-4 4 4 4m8-8 4 4-4 4m-3-11-2 14"/>
+    <path d="M388 45l9 6-9 6z"/>
+    <path d="m551 51 4 4 8-8" stroke="#b8f5df"/>
   </g>
-
-  <g fill="#182a3b" stroke="#91bfff" stroke-width="2">
-    <circle cx="95" cy="161" r="16"/>
-    <circle cx="400" cy="161" r="16"/>
-    <circle cx="692" cy="161" r="16"/>
-    <circle cx="692" cy="324" r="16"/>
-    <circle cx="400" cy="324" r="16"/>
-  </g>
-  <circle cx="95" cy="324" r="20" fill="#1b423d" stroke="#74e6bd" stroke-width="2"/>
-  <g fill="none" stroke="#d2e5ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M90 153h7l4 4v12H90zm7 0v4h4m-8 4h5m-5 4h5"/>
-    <path d="m395 157-5 4 5 4m10-8 5 4-5 4m-3-10-4 12"/>
-    <path d="m688 154 11 7-11 7z"/>
-    <path d="M688 317v12m8-11v3c0 4-4 5-8 5"/>
-    <circle cx="688" cy="316" r="1.6"/>
-    <circle cx="688" cy="331" r="1.6"/>
-    <circle cx="696" cy="316" r="1.6"/>
-    <circle cx="398" cy="322" r="5.4"/>
-    <path d="m402 326 5 5"/>
-  </g>
-  <path d="m87 324 5 5 11-11" fill="none" stroke="#8cf6d0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-
-  <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#f4f8ff">
-    <text x="45" y="204">Define the outcome</text>
-    <text x="338" y="204">Implement and test</text>
-    <text x="612" y="204">Replay the flow</text>
-    <text x="45" y="371" fill="#a5f3d8">Ready for review</text>
-    <text x="338" y="371">Fresh review</text>
-    <text x="612" y="371">Open a draft</text>
-  </g>
-  <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" fill="#b7c9df">
-    <text x="45" y="229">Spec or bug report</text>
-    <text x="612" y="250">When applicable</text>
-    <text x="45" y="397">Gates clear for the current head</text>
-    <text x="338" y="397">Required replay at the PR head</text>
-  </g>
-  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13" fill="#d4e5fb">
-    <text x="338" y="229">/wf:feature or /wf:fix</text>
-    <text x="612" y="229">/wf:verify</text>
-    <text x="612" y="395">/wf:commit → /wf:pr</text>
+  <g fill="#edf5ff" font-family="system-ui, sans-serif" font-size="22" font-weight="650" text-anchor="middle">
+    <text x="83" y="101">Specify</text>
+    <text x="237" y="101">Build</text>
+    <text x="391" y="101">Replay</text>
+    <text x="557" y="101">Review</text>
   </g>
 </svg>

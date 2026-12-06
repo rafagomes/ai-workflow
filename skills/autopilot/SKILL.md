@@ -67,7 +67,7 @@ Reduce it to 3–5 lines including the test strategy and the exact lint / typech
 
 Verify, and fix or surface, before the first dispatch:
 
-- **Trunk branch.** Resolve `<base>` once: `gh repo view --json defaultBranchRef -q .defaultBranchRef.name` (fallback `git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`), then `git fetch origin <base>`. Use it wherever this file names the trunk branch. Resolve `<repo>` with `gh repo view --json url --jq '.url | sub("^https://"; "")'` and retain it with the base in run state.
+- **Trunk branch.** Resolve `<base>` once: `gh repo view --json defaultBranchRef -q .defaultBranchRef.name` (fallback `git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`), then `git fetch origin <base>`. Use it wherever this file names the trunk branch. Resolve `<repo>` with `gh repo view --json url --jq '.url | sub("^https://"; "")'` and retain it with the base in run state. Require the `origin` fetch and push repositories to match `<repo>` for autopilot.
 - **Specs are committed and on `<base>`.** Worktree agents branch from committed history; an untracked spec is invisible to them.
 - **Toolchain present** — the build/test/lint tools resolve in a fresh login shell.
 - **`gh auth status` passes** and the remote is reachable.

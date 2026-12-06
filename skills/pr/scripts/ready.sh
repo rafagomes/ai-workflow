@@ -2,7 +2,8 @@
 # Check the live GitHub PR against the scope and exact revision of its review.
 set -euo pipefail
 
-if [[ $# != 7 || ! $1 =~ ^(ready|check)$ || $2 == -* || ! $3 =~ ^[1-9][0-9]*$ || ! $7 =~ ^[0-9a-f]{40}$ ]]; then
+if [[ $# != 7 || ! $1 =~ ^(ready|check)$ || -z $2 || $2 == -* || ! $3 =~ ^[1-9][0-9]*$ ||
+      -z $4 || ! $5 =~ ^[[:alnum:]_.-]+/[[:alnum:]_.-]+$ || -z $6 || ! $7 =~ ^[0-9a-f]{40}$ ]]; then
     printf 'Usage: bash ready.sh <ready|check> <repo> <pr-number> <base> <head-repo> <branch> <reviewed-sha>\n' >&2
     exit 2
 fi

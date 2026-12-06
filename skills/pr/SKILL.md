@@ -25,8 +25,8 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
 
 1. **Check preconditions** (in parallel where possible).
    - `gh auth status` — if it fails, stop and print the manual `git push` plus the proposed title and body.
-   - After resolving scope and checking the branch and upstream, look for an existing PR with `gh pr view <branch> --repo <repo> --json number,url,state,isDraft,baseRefName,headRefName,isCrossRepository`. Reuse it only if its source and target match the expected same-repository scope. When resuming a review flow for a ready PR, return it to draft before pushing new commits or starting review.
-   - Resolve the trunk branch once as `<base>`: `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`, falling back to `git symbolic-ref --short refs/remotes/origin/HEAD` (strip `origin/`). Run `git fetch origin <base>` and use `origin/<base>` in every range below. Resolve `<repo>` using `gh repo view --json url --jq '.url | sub("^https://"; "")'` and keep the PR number and expected source branch. The ready check accepts same-repository PRs for this scope.
+   - Look up open PRs for the branch in `<repo>`. Reuse only a PR with the expected base and exact source branch and `headRepository.nameWithOwner`. Check scope and upstream before any push or draft transition. When resuming a review flow for a ready PR, return it to draft before pushing new commits or starting review.
+   - Resolve the trunk branch once as `<base>`: `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`, falling back to `git symbolic-ref --short refs/remotes/origin/HEAD` (strip `origin/`). Run `git fetch origin <base>` and use `origin/<base>` in every range below. Resolve `<repo>` using `gh repo view --json url --jq '.url | sub("^https://"; "")'` and `<head-repo>` using `gh repo view "$(git remote get-url --push origin)" --json nameWithOwner --jq .nameWithOwner`. Pin the source repo and branch for creation and readiness.
    - `git status` and `git rev-parse --abbrev-ref HEAD`.
    - **Dirty tree:** stop — *"Working tree has uncommitted changes. Run `/wf:commit` first, then re-run `/wf:pr`."*
    - **On `<base>`:** stop — *"You're on `<base>`. Create a feature branch first."*
@@ -87,12 +87,12 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
 
 7. **Create the PR** with a HEREDOC body:
    ```
-   gh pr create --repo <repo> --base <base> --title "<title>" [--draft] --body "$(cat <<'EOF'
+   gh pr create --repo <repo> --base <base> --head <head> --title "<title>" [--draft] --body "$(cat <<'EOF'
    <body>
    EOF
    )"
    ```
-   Open as a draft while review or a reused verdict still needs to clear step 10. The prose-only `--no-review` exception opens ready unless `--draft` was requested.
+   For `<head>`, pass the branch name for the same repository or `owner:branch` for a fork supported by `gh`. Confirm the selected source before proceeding. Open as a draft while review or a reused verdict still needs to clear step 10. The prose-only `--no-review` exception opens ready unless `--draft` was requested.
 
 8. **Review.** With `--no-review`, either process the reused verdict in step 9 or skip to the report for the prose-only exception. You are the writer and never review your own work; an in-session review skill runs in your context and does not count. Dispatch the reviewer agent with cold context at the current PR head. It runs in your working tree, so require a clean tree at that SHA, or use a clean detached checkout at the exact SHA if the remote moved. In Claude Code that is `wf:reviewer`; in Codex, spawn the `wf-reviewer` custom agent (installed by `./install.sh --codex`) with the same prompt. If neither agent is available, stop and tell the user to run the review in a fresh session: never review your own code. The Claude Code dispatch:
 
@@ -107,7 +107,7 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
    Take the `Verify` commands from the project's agent instructions (`CLAUDE.md` or `AGENTS.md`), `Makefile` or package scripts; pass `none` if there are none. It returns `VERDICT` (`PASS` or `FIX_REQUIRED`), `REVIEWED_AT` (the sha it read), `RISK` (the tier it assesses from the diff; reported only there, never as a finding), `CHECKS`, `ACCEPTANCE`, `FINDINGS` (`HIGH` / `MED` / `LOW`) and `SUMMARY`.
 
 9. **Process the verdict and fix.** Record the verdict with its `REVIEWED_AT` sha as a PR comment (`gh pr comment <url> --body …`), never as `gh pr review --approve`. Keep the LOW findings of every round: they are not fixed and a re-review does not repeat them, so the final comment and report list all of them.
-   - Before acting on a verdict, run `bash <loaded-pr-skill-dir>/scripts/ready.sh check <repo> <number> <base> <branch> <REVIEWED_AT>` (script location in step 10). A scope or lookup error keeps the PR from advancing. On a missing or stale SHA, run one new full review on the current head, without spending a fix round. If the head changes again or the head lookup fails, leave the PR in draft and report the blocker. Before writing fixes on a moved branch, require a clean checkout that can fast-forward to that head.
+   - Before acting on a verdict, run `bash <loaded-pr-skill-dir>/scripts/ready.sh check <repo> <number> <base> <head-repo> <branch> <REVIEWED_AT>` (script location in step 10). A scope or lookup error keeps the PR from advancing. On a missing or stale SHA, run one new full review on the current head, without spending a fix round. If the head changes again or the head lookup fails, leave the PR in draft and report the blocker. Before writing fixes on a moved branch, require a clean checkout that can fast-forward to that head.
    - A passing verdict advances only with `ACCEPTANCE: PASS` for a required scenario, or `N/A` when none applies. Leave a blocked or missing required replay in draft and report the prerequisite.
    - `PASS`, and no LOW finding in any round: `Review: PASS`; go to step 10.
    - `PASS`, with LOW findings from this or an earlier round: `Review: PASS_WITH_NITS`; list them all in the final report; go to step 10.
@@ -117,7 +117,7 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
 
 10. **Ready transition.**
     - If the diff touches a security trigger (the list in your global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`) → **Security triggers**; the security subset of T2), run the built-in `/security-review` first (fresh context; in Codex, a fresh-context security review prompt, or the Codex Security plugin if installed). Run the security review at the SHA reported by the reviewer. A changed head returns to step 9. If the applicable gate cannot verify that revision, leave the PR in draft. A HIGH or MED finding keeps the PR in draft: fix it under the fix-cycle rules of step 9, commit and push, then re-dispatch the reviewer as step 9's narrow re-review, with the security findings in `Previous findings`, and re-run `/security-review` on the new commits. These fixes draw on the same budget as step 9 — 2 fix cycles per PR in total, not 2 more. With no cycle left, or a HIGH/MED security finding still open after the last one, record `Review: NEEDS_HUMAN — security finding unresolved`, leave the PR a draft and stop. List LOW findings in the report.
-    - With a passing verdict and applicable security gate clear for the same SHA, and no `--draft`, run `bash <loaded-pr-skill-dir>/scripts/ready.sh ready <repo> <number> <base> <branch> <REVIEWED_AT>`. Resolve the script relative to this loaded `SKILL.md` (in Claude Code, `${CLAUDE_PLUGIN_ROOT}/skills/pr/scripts/ready.sh` when available). Exit 3 means the head changed: follow step 9’s fresh-review path and rerun the gate when applicable. Any other nonzero exit blocks readiness. Report the observed GitHub state.
+    - With a passing verdict and applicable security gate clear for the same SHA, and no `--draft`, run `bash <loaded-pr-skill-dir>/scripts/ready.sh ready <repo> <number> <base> <head-repo> <branch> <REVIEWED_AT>`. Resolve the script relative to this loaded `SKILL.md` (in Claude Code, `${CLAUDE_PLUGIN_ROOT}/skills/pr/scripts/ready.sh` when available). Exit 3 means the head changed: follow step 9’s fresh-review path and rerun the gate when applicable. Any other nonzero exit blocks readiness. Report the observed GitHub state.
     - `--draft`: leave it a draft and report the passing verdict.
     - `NEEDS_HUMAN`: leave it a draft and report the unresolved items.
     - The prose-only `--no-review` exception takes its final state from step 7. A reused verdict follows the same exact-SHA readiness check as a new verdict.

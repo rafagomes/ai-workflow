@@ -1,8 +1,7 @@
 <h1 align="center">AI Workflow</h1>
 
 <p align="center">
-  <strong>A spec-driven, trunk-based delivery workflow for <a href="https://docs.anthropic.com/en/docs/claude-code">Claude Code</a> and <a href="#use-with-codex">Codex</a>.</strong><br/>
-  Agents build from the spec, exercise the real user path, and hand off evidence to a fresh reviewer. You control merges.
+  <strong>A spec-driven, trunk-based delivery workflow for <a href="#quick-start">Claude Code</a> and <a href="#use-with-codex">Codex</a>.</strong>
 </p>
 
 <p align="center">
@@ -17,7 +16,6 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#skills">Skills</a> ·
-  <a href="#pick-your-path">Pick your path</a> ·
   <a href="#optional-global-conventions">Global conventions</a> ·
   <a href="#documentation">Docs</a>
 </p>
@@ -50,66 +48,26 @@ For flows you replay often, run `/wf:setup-verification <flow>` once to record a
 
 ## Use with Codex
 
-The same skills, hook and reviewer also run in [OpenAI Codex](https://developers.openai.com/codex) (CLI and the ChatGPT desktop app). Codex reads the repo's `.agents/plugins/marketplace.json` and the `.codex-plugin/plugin.json` manifest; the skills are the same `skills/` folders Claude Code uses.
+Install the same plugin in [Codex](https://developers.openai.com/codex).
 
 ```bash
 codex plugin marketplace add rafagomes/ai-workflow
+codex plugin add wf@ai-workflow
 ```
 
-Codex loads a plugin only in a session started after it is installed, so install first and then start a new session:
+Start a new session, review and trust the guardrail hook in `/hooks`, and run `$spec rate-limiting`, `$feature rate-limiting`, `$commit`, then `$pr`. The desktop app also offers installation through `/plugins`.
 
-1. Install `wf`: open `/plugins`, find the `ai-workflow` marketplace and install it, or run `codex plugin add wf@ai-workflow`.
-2. Start a new Codex session.
-3. Open `/hooks` and trust the plugin's guardrail hook. Codex runs no hook before you have reviewed it.
-4. Invoke a skill as `$feature rate-limiting` or pick it from `/skills`. Codex also starts a skill by itself when your request matches its description, except `autopilot`, `new-project`, and `setup-verification`, which are explicit-only (`agents/openai.yaml` sets `allow_implicit_invocation: false`).
+To use the fresh reviewer and optional global conventions, clone this repo and run `./install.sh --codex`. It installs `wf-reviewer` and links `AGENTS.md` in your Codex config directory (`CODEX_HOME` if set). Rerun after pulling to refresh the reviewer, or use `./uninstall.sh --codex` to remove it and restore backups.
 
-A plugin cannot carry a global instructions file or custom agents, so for those clone the repo and run the installer with `--codex`:
-
-```bash
-./install.sh --codex
-```
-
-| Installed as | What it is |
-|---|---|
-| `~/.codex/AGENTS.md` | The same global conventions Claude Code gets as `~/.claude/CLAUDE.md` (a symlink into this clone; Codex reads `AGENTS.md`, not `CLAUDE.md`) |
-| `~/.codex/agents/wf-reviewer.toml` | The reviewer as a Codex custom agent named `wf-reviewer`, generated from `agents/reviewer.md` so there is one source; its `effort` becomes `model_reasoning_effort`. Re-run `./install.sh --codex` after pulling to refresh it |
-
-`CODEX_HOME` selects another Codex config dir. An existing file is moved to `<name>.bak.<timestamp>` first, as for Claude Code, and `./uninstall.sh --codex` removes only what the installer made (the link into this clone and the generated agent, recognised by its first line) and restores the backups. Without `--codex` the installer does not touch `~/.codex`.
-
-What differs from Claude Code:
-
-- `/wf:autopilot` needs Claude Code (worktree-isolated writers, resuming agents, scheduled resumes). In Codex run `$feature` per task instead.
-- On Codex, use `$setup-verification <flow>` and `$verify <flow>`. Workflow skills can ask questions in chat and use the installed `wf-reviewer` when a fresh review is required.
-
-## What you get
-
-| Piece | What it means |
-|---|---|
-| **17 skills** | One per step, from the first product interview to the merged pull request. All namespaced `/wf:<name>`. |
-| **A reviewer agent** | Read-only and fresh-context. It runs the project's checks and independently replays required acceptance on the reviewed commit. It returns a verdict, acceptance result and risk tier. Every behaviour-changing PR goes through it before it is marked ready. |
-| **Guardrail hooks** | A `PreToolUse` hook on Bash blocks `--no-verify`, force-pushing or deleting the trunk, and `gh pr review --approve`, so those rules hold even when an agent forgets them. It reads the command as raw text, so quoting cannot hide a command, and any text that literally contains one is blocked too (a commit or PR body, an `echo`): use `git commit -F <file>` or `gh pr create --body-file <file>`, or `WF_GUARD=off` in the settings `env` for a deliberate session. It fails open when `jq` and `python3` are missing. |
-| **Trunk-based by construction** | Short-lived branches, one PR per concern; review depth follows risk (T0, T1, T2), not size. Past ~1,000 added source lines or ~40 files is the prompt to check it is still one concern. [Why and how →](docs/TRUNK_BASED_WORKFLOW.md) |
-| **Writer / reviewer separation** | The session that wrote the code never reviews it, and you control merge authorization. Autopilot requires passing CI, a repository-enforced target, and explicit T2 authorization for high-risk work. |
-| **Optional global conventions** | A `CLAUDE.md` applied to every project: verification, commit style, the trunk rules, review before merge. |
+Use `$setup-verification` and `$verify` to save and replay a flow. Autopilot requires Claude Code. In Codex, run `$feature` per task.
 
 ## How it works
 
-The spec defines the outcome. The writer tests the change and exercises the affected flow. A fresh reviewer checks the committed revision before the PR becomes ready.
+Start with a spec or bug report. Build and run the affected path the way a user would. A fresh reviewer checks the committed revision before the draft PR becomes ready.
 
-![Workflow from spec or bug report through implementation and runtime verification when applicable, with optional recipe setup, then draft PR, fresh review, and readiness after the gates clear.](docs/assets/workflow.svg)
+![Spec or bug report, build and test, replay the user flow when applicable, then fresh review at the current PR head.](docs/assets/workflow.svg)
 
-[See the PR review and merge decisions](docs/TRUNK_BASED_WORKFLOW.md#from-draft-to-merge), including the conditions for an authorized Autopilot merge.
-
-`/wf:fix` works at any time, without a spec. `/wf:adr` records a decision whenever one is made. `/wf:design` and `/wf:verify-design` slot in before and during UI work.
-
-### The review loop
-
-`/wf:pr` does not hand you an unreviewed pull request:
-
-1. Validates and pushes the branch. When invoked directly, previews the title and body before opening the PR as a **draft**.
-2. Dispatches the `wf:reviewer` agent, which has never seen the code. It checks spec compliance, correctness, security at boundaries, test quality and convention drift, runs the project's checks, independently replays required acceptance, and assesses the PR's risk tier (T0, T1 or T2; the PR body's `## Risk` section declares it).
-3. Fixes `HIGH` and `MED` findings, and only those, then asks for a re-review — at most two cycles. The re-review is narrow: it reads the fix commits; what they broke blocks as usual, and a defect that was already there blocks only when `HIGH`.
-4. Marks the PR **ready** when the review, required acceptance and any applicable security review are clear. Checks the scope, head and source ref before and after marking ready. A blocked replay or exhausted fix budget keeps the PR in draft. A changed head requires a fresh review. `LOW` findings are listed for the maintainer. T2 PRs default to a human merge. [Risk-tiered review →](docs/TRUNK_BASED_WORKFLOW.md#risk-tiered-review)
+You control merges by default. [See the PR review and merge decisions.](docs/TRUNK_BASED_WORKFLOW.md#from-draft-to-merge)
 
 ## Skills
 
@@ -241,15 +199,6 @@ Skills used to be symlinked into `~/.claude/skills/` and invoked by bare name (`
 ## Under the hood
 
 <details>
-<summary><strong>The reviewer agent</strong></summary>
-
-<br/>
-
-`wf:reviewer` reviews a branch diff against its spec: spec compliance, correctness, security at boundaries, test quality, convention drift. It is read-only, runs the project's checks itself rather than trusting the writer's output, and returns `PASS` or `FIX_REQUIRED` with `HIGH` / `MED` / `LOW` findings and a `RISK` line, the tier (`T0`, `T1`, `T2`) it assesses from the diff; the dispatcher takes the higher of the declared and assessed tier, and for T2 it also checks failure modes, rollback and the callers of changed contracts. `/wf:pr` and `/wf:autopilot` dispatch it. It runs on Opus at high effort, and the orchestrating session should be on Opus too; the writers `/wf:autopilot` dispatches run on Sonnet for T0 and T1 tasks and on Opus for T2, always dispatched at medium effort so they do not inherit the session's (a Sonnet writer whose PR needs a second fix cycle is replaced by an Opus one), and `/wf:feature` run directly writes on the session's model.
-
-</details>
-
-<details>
 <summary><strong>Repository layout</strong></summary>
 
 <br/>
@@ -275,7 +224,7 @@ ai-workflow/
 ├── tests/                     # Offline CI checks and the local pr_ready_test.sh regression
 ├── .github/                   # workflows/ci.yml, issue templates, PR template
 └── docs/
-    ├── assets/workflow.svg    # README workflow diagram
+    ├── assets/                 # SVG workflow diagrams
     ├── TRUNK_BASED_WORKFLOW.md
     └── SKILL_QUALITY.md
 ```
@@ -284,27 +233,12 @@ The repo-root `CLAUDE.md` holds the rules for working inside this repo. It is no
 
 </details>
 
-<details>
-<summary><strong>Modifying the toolkit</strong></summary>
-
-<br/>
-
-Edit the sources in this repo, never the installed copies. To try a change before publishing it, load the working tree as the plugin for one session:
-
-```bash
-claude --plugin-dir /path/to/ai-workflow
-```
-
-`claude plugin validate .` checks the manifests and every skill and agent definition. [CONTRIBUTING](CONTRIBUTING.md#ci) lists all six CI jobs and the commands to run them locally. `dotfiles/CLAUDE.md` is symlinked, so edits to it apply immediately.
-
-</details>
-
 ## Documentation
 
 | Document | About |
 |---|---|
-| [Trunk-Based Workflow](docs/TRUNK_BASED_WORKFLOW.md) | Why and how the toolkit enforces trunk-based development — rules, recipes, FAQ |
-| [Skill Quality](docs/SKILL_QUALITY.md) | Rule placement, acceptance evidence, the live PR replay, and opt-in skill evals |
+| [Trunk-Based Workflow](docs/TRUNK_BASED_WORKFLOW.md) | Branch rules, PR decisions and recipes |
+| [Skill Quality](docs/SKILL_QUALITY.md) | Runtime replay, focused CI and local skill evals |
 | [Changelog](CHANGELOG.md) | What changed in each version |
 | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) | Project policies |
 

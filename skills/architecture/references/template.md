@@ -63,11 +63,9 @@ Copy this structure into `docs/ARCHITECTURE.md` and fill it in. Drop sections th
 | Integration | Component boundaries, real dependencies | [e.g., pytest + testcontainers] | [e.g., make test-integration] | API endpoints, database queries, service interactions |
 | E2E | Full user flows, production-like environment | [e.g., playwright] | [e.g., make test-e2e] | Critical user paths |
 
-### Replayable User Flows (where applicable)
-
-[Reuse the project’s existing flow references. For each critical flow, record its name, normal entry point, seed/setup command and observable outcome. Runtime evidence for a change belongs in its PR test plan. Run an automated case in CI when it catches a distinct regression and runs quickly and deterministically there.]
-
 ### Test Conventions
+
+- **Replayable flows:** [link existing flow references, name the normal entry point, seed/setup command and observable outcome].
 
 - **File location:** [e.g., `tests/unit/`, `tests/integration/`, or colocated `__tests__/`]
 - **Naming:** [e.g., `test_<module>.py`, `<module>.test.ts`, `<module>_test.go`]

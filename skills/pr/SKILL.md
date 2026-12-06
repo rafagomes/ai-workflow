@@ -79,7 +79,7 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
    Title: <title>
    Base:  <base>
    Head:  <branch>
-   Flow:  draft → fresh review → ready   (or: draft-only [--draft] / direct, no review [--no-review])
+   Flow:  draft → verified review → ready   (or: draft-only [--draft] / direct for the prose-only exception)
 
    Body:
    <full body>

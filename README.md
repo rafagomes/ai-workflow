@@ -96,15 +96,7 @@ What differs from Claude Code:
 
 The spec defines the outcome. The writer tests the change and exercises the affected flow. A fresh reviewer checks the committed revision before the PR becomes ready.
 
-```mermaid
-flowchart TD
-    SPEC["Spec or bug report"] --> BUILD["Implement and test<br/>/wf:feature or /wf:fix"]
-    SETUP["Save a proven recipe<br/>/wf:setup-verification"] -.-> VERIFY["Replay when applicable<br/>/wf:verify"]
-    BUILD --> VERIFY
-    VERIFY --> DRAFT["Commit and open a draft<br/>/wf:commit → /wf:pr"]
-    DRAFT --> REVIEW["Fresh review and required replay<br/>at the current PR head"]
-    REVIEW -->|Gates clear| READY["Ready for review"]
-```
+![Workflow from spec or bug report through implementation, optional recipe setup, runtime verification, draft PR and fresh review, to ready after the gates clear.](docs/assets/workflow.svg)
 
 [See the PR review and merge decisions](docs/TRUNK_BASED_WORKFLOW.md#from-draft-to-merge), including the conditions for an authorized Autopilot merge.
 
@@ -283,6 +275,7 @@ ai-workflow/
 ├── tests/                     # Offline CI checks and the local pr_ready_test.sh regression
 ├── .github/                   # workflows/ci.yml, issue templates, PR template
 └── docs/
+    ├── assets/workflow.svg    # README workflow diagram
     ├── TRUNK_BASED_WORKFLOW.md
     └── SKILL_QUALITY.md
 ```

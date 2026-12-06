@@ -59,7 +59,7 @@ Codex loads a plugin only in a session started after it is installed, so install
 1. Install `wf`: open `/plugins`, find the `ai-workflow` marketplace and install it, or run `codex plugin add wf@ai-workflow`.
 2. Start a new Codex session.
 3. Open `/hooks` and trust the plugin's guardrail hook. Codex runs no hook before you have reviewed it.
-4. Invoke a skill as `$feature rate-limiting` or pick it from `/skills`. Codex also starts a skill by itself when your request matches its description, except `autopilot` and `new-project`, which are explicit-only (`agents/openai.yaml` sets `allow_implicit_invocation: false`).
+4. Invoke a skill as `$feature rate-limiting` or pick it from `/skills`. Codex also starts a skill by itself when your request matches its description, except `autopilot`, `new-project`, and `setup-verification`, which are explicit-only (`agents/openai.yaml` sets `allow_implicit_invocation: false`).
 
 A plugin cannot carry a global instructions file or custom agents, so for those clone the repo and run the installer with `--codex`:
 
@@ -84,7 +84,7 @@ What differs from Claude Code:
 
 | Piece | What it means |
 |---|---|
-| **16 skills** | One per step, from the first product interview to the merged pull request. All namespaced `/wf:<name>`. |
+| **17 skills** | One per step, from the first product interview to the merged pull request. All namespaced `/wf:<name>`. |
 | **A reviewer agent** | Read-only and fresh-context. It runs the project's checks itself and returns `PASS` or `FIX_REQUIRED`, plus the risk tier it assesses from the diff. Every behaviour-changing PR goes through it before it is marked ready. |
 | **Guardrail hooks** | A `PreToolUse` hook on Bash blocks `--no-verify`, force-pushing or deleting the trunk, and `gh pr review --approve`, so those rules hold even when an agent forgets them. It reads the command as raw text, so quoting cannot hide a command, and any text that literally contains one is blocked too (a commit or PR body, an `echo`): use `git commit -F <file>` or `gh pr create --body-file <file>`, or `WF_GUARD=off` in the settings `env` for a deliberate session. It fails open when `jq` and `python3` are missing. |
 | **Trunk-based by construction** | Short-lived branches, one PR per concern; review depth follows risk (T0, T1, T2), not size. Past ~1,000 added source lines or ~40 files is the prompt to check it is still one concern. [Why and how →](docs/TRUNK_BASED_WORKFLOW.md) |
@@ -160,6 +160,7 @@ flowchart LR
 |---|---|
 | `/wf:feature <spec>` | Implements one spec or slice with focused tests, replays the relevant user path, runs checks, and stops at the working tree. `--commit` also commits; `--pr` also opens the PR and runs its review |
 | `/wf:fix <description or issue>` | Root-cause diagnosis, minimal fix, and evidence the reported scenario now passes |
+| `/wf:setup-verification [flow]` | Runs one user flow with existing tools, then adds the proven replay recipe to the project’s docs for reuse |
 | `/wf:verify <spec or flow>` | Replays the decisive scenario through the user’s real entry point and reports `PASS`, `FAIL`, or `BLOCKED` with evidence |
 | `/wf:autopilot [roadmap or phase file]` | Delivers a roadmap, a phase (`--phase <NNN>`) or a GitHub milestone (`--milestone <N>`): each task is developed in a worktree, verified through the real entry point, and reviewed in a fresh context. Authorized merges are pinned to the reviewed PR head and require a repository-enforced target. T2 (high-risk) PRs are parked for your merge; `--supervised` leaves every PR open for you; `--dry-run` prints the plan. Schedules a one-shot resume after a usage-limit reset. Runs only when you type it |
 | `/wf:new-project <name> [stack]` | Scaffolds a new repo: `CLAUDE.md` with the real commands, Makefile with lint and test targets, lint-on-edit hook, secret-scanning pre-commit, a free GitHub Actions CI workflow, docs skeleton. Refuses a non-empty directory unless you confirm. Runs only when you type it |
@@ -281,8 +282,8 @@ ai-workflow/
 │   └── marketplace.json       # Lets this repo be added as a marketplace
 ├── .codex-plugin/plugin.json  # The wf plugin manifest for Codex
 ├── .agents/plugins/marketplace.json  # Lets this repo be added as a Codex marketplace
-├── skills/<name>/SKILL.md     # The 16 skills
-├── skills/<name>/agents/openai.yaml  # Codex invocation policy (autopilot, new-project: explicit only)
+├── skills/<name>/SKILL.md     # The 17 skills
+├── skills/<name>/agents/openai.yaml  # Codex invocation policy for explicit-only skills
 ├── skills/<name>/references/  # Templates and per-stack detail a skill reads only when needed
 ├── agents/reviewer.md         # The reviewer agent
 ├── hooks/                     # Guardrail hook: hooks.json and guard.sh

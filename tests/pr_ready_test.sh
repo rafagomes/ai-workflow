@@ -12,6 +12,15 @@ export PATH="$sandbox:$PATH"
 cat > "$sandbox/gh" <<'FAKE'
 #!/usr/bin/env bash
 set -eu
+if [[ $1 == api ]]; then
+    [[ $2 == graphql ]]
+    if [[ -n ${GH_FIXTURE_TIP:-} ]]; then
+        printf '%s\n' "$GH_FIXTURE_TIP"
+    else
+        cut -f1 "$PR_FIXTURE"
+    fi
+    exit 0
+fi
 [[ $1 == pr && $3 == 42 && $4 == --repo && $5 == rafagomes/ai-workflow ]]
 IFS=$'\t' read -r head draft state base branch source_repo < "$PR_FIXTURE"
 case "$2" in
@@ -92,6 +101,16 @@ transition ready "$current" '' > "$sandbox/output" 2>&1 || status=$?
 if [[ $status != 2 || $(cut -f2 "$PR_FIXTURE") != true ]]; then
     cat "$sandbox/output" >&2
     printf 'pr_ready_test: an empty source repository must leave the PR in draft\n' >&2
+    exit 1
+fi
+
+# The pushed ref can update before GitHub refreshes the PR's head projection.
+printf '%s\ttrue\tOPEN\tmain\tfeat/example\trafagomes/ai-workflow\n' "$old" > "$PR_FIXTURE"
+status=0
+GH_FIXTURE_TIP=$current transition ready "$old" > "$sandbox/output" 2>&1 || status=$?
+if [[ $status != 3 || $(cut -f2 "$PR_FIXTURE") != true ]]; then
+    cat "$sandbox/output" >&2
+    printf 'pr_ready_test: a pushed tip ahead of the PR view must leave the PR in draft\n' >&2
     exit 1
 fi
 

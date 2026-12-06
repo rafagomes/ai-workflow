@@ -12,12 +12,16 @@ export PATH="$sandbox:$PATH"
 cat > "$sandbox/gh" <<'FAKE'
 #!/usr/bin/env bash
 set -eu
-[[ $1 == pr && $3 == 42 ]]
-IFS=$'\t' read -r head draft state < "$PR_FIXTURE"
+[[ $1 == pr && $3 == 42 && $4 == --repo && $5 == rafagomes/ai-workflow ]]
+IFS=$'\t' read -r head draft state base branch cross < "$PR_FIXTURE"
 case "$2" in
-    view) cat "$PR_FIXTURE" ;;
+    view)
+        if [[ $GH_FIXTURE_MODE != unreadable-on-ready || $draft == true ]]; then
+            cat "$PR_FIXTURE"
+        fi
+        ;;
     ready)
-        case "${4:-}" in
+        case "${6:-}" in
             --undo) draft=true ;;
             '')
                 draft=false
@@ -27,33 +31,52 @@ case "$2" in
                 ;;
             *) exit 2 ;;
         esac
-        printf '%s\t%s\t%s\n' "$head" "$draft" "$state" > "$PR_FIXTURE"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$head" "$draft" "$state" "$base" "$branch" "$cross" > "$PR_FIXTURE"
         ;;
     *) exit 2 ;;
 esac
 FAKE
 chmod +x "$sandbox/gh"
 
+transition() {
+    bash "$root/skills/pr/scripts/ready.sh" "$1" rafagomes/ai-workflow 42 main feat/example "$2"
+}
+
 old=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 current=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-printf '%s\ttrue\tOPEN\n' "$current" > "$PR_FIXTURE"
+printf '%s\ttrue\tOPEN\tmain\tfeat/example\tfalse\n' "$current" > "$PR_FIXTURE"
 status=0
-bash "$root/skills/pr/scripts/ready.sh" 42 "$old" > "$sandbox/output" 2>&1 || status=$?
+transition ready "$old" > "$sandbox/output" 2>&1 || status=$?
 if [[ $status != 3 || $(cut -f2 "$PR_FIXTURE") != true ]]; then
     cat "$sandbox/output" >&2
     printf 'pr_ready_test: expected stale evidence to leave the PR in draft (exit 3), got %s\n' "$status" >&2
     exit 1
 fi
-bash "$root/skills/pr/scripts/ready.sh" 42 "$current"
+transition ready "$current"
 [[ $(cut -f2 "$PR_FIXTURE") == false ]]
 
 # A push between the first read and GitHub's ready mutation must restore draft.
-printf '%s\ttrue\tOPEN\n' "$current" > "$PR_FIXTURE"
+printf '%s\ttrue\tOPEN\tmain\tfeat/example\tfalse\n' "$current" > "$PR_FIXTURE"
 status=0
-GH_FIXTURE_MODE=advance-on-ready bash "$root/skills/pr/scripts/ready.sh" 42 "$current" > "$sandbox/output" 2>&1 || status=$?
+GH_FIXTURE_MODE=advance-on-ready transition ready "$current" > "$sandbox/output" 2>&1 || status=$?
 if [[ $status != 3 || $(cut -f2 "$PR_FIXTURE") != true ]]; then
     cat "$sandbox/output" >&2
     printf 'pr_ready_test: expected a concurrent push to restore draft (exit 3), got %s\n' "$status" >&2
     exit 1
 fi
-printf 'pr_ready_test: stale head, reviewed head and concurrent push passed\n'
+printf '%s\tfalse\tOPEN\tmain\tfeat/example\tfalse\n' "$current" > "$PR_FIXTURE"
+status=0
+transition check "$old" > "$sandbox/output" 2>&1 || status=$?
+[[ $status == 3 && $(cut -f2 "$PR_FIXTURE") == true ]]
+
+printf '%s\ttrue\tOPEN\trelease\tfeat/example\tfalse\n' "$current" > "$PR_FIXTURE"
+status=0
+transition ready "$current" > "$sandbox/output" 2>&1 || status=$?
+[[ $status == 1 && $(cut -f2 "$PR_FIXTURE") == true ]]
+
+printf '%s\ttrue\tOPEN\tmain\tfeat/example\tfalse\n' "$current" > "$PR_FIXTURE"
+status=0
+GH_FIXTURE_MODE=unreadable-on-ready transition ready "$current" > "$sandbox/output" 2>&1 || status=$?
+[[ $status == 1 && $(cut -f2 "$PR_FIXTURE") == true ]]
+
+printf 'pr_ready_test: reviewed head, stale evidence, changed scope and uncertain mutation passed\n'

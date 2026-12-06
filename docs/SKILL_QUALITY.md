@@ -19,6 +19,8 @@ The measuring tool is Claude Code's built-in `claude plugin eval`. The cases liv
 3. **Replay independently.** The fresh reviewer uses the test plan to replay the decisive scenario for the commit under review. For a blocked replay, record what could be verified and what the maintainer still needs to validate.
 4. **Keep CI selective.** Reuse fixtures and existing checks. Add a case only when it catches a specific regression the suite misses. Make it fail against the old behavior and pass against the fix. Put it in CI only if it is fast, deterministic and runnable with the repo's CI setup. Use local, opt-in evals to measure changes to agent judgment.
 
+Use [`/wf:setup-verification [flow]`](../skills/setup-verification/SKILL.md) to discover the project’s existing commands, replay one flow, and record its proven recipe. It reuses the project’s flow guide, architecture doc or README in that order. `/wf:verify` reads the recipe on later runs.
+
 The readiness check, reuse of project flow maps, and preservation of evidence through cleanup draw on [pstack’s verification guide](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/06-verify-and-ship.md). For a pilot, use ten comparable PRs and record time from draft to ready, fix rounds and repeated findings.
 
 ### Where rules belong

@@ -65,13 +65,15 @@ Copy this structure into `docs/ARCHITECTURE.md` and fill it in. Drop sections th
 
 ### Test Conventions
 
-- **Replayable flows:** [link existing flow references, normal entry point, launch and readiness check, seed, observable outcome, and fixture cleanup].
-
 - **File location:** [e.g., `tests/unit/`, `tests/integration/`, or colocated `__tests__/`]
 - **Naming:** [e.g., `test_<module>.py`, `<module>.test.ts`, `<module>_test.go`]
 - **Fixtures/factories:** [where shared test helpers live]
 - **Test database:** [how integration tests get one]
 - **CI behavior:** [which layers run on PR, which run nightly]
+
+### Runtime Verification
+
+[Link the existing replay guide, or record a proven named flow here with `/wf:setup-verification`. Omit when the project has no proven recipe yet.]
 
 ## Dev Environment
 

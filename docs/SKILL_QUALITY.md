@@ -15,11 +15,11 @@ The measuring tool is Claude Code's built-in `claude plugin eval`. The cases liv
 [Our spec-driven, trunk-based workflow](TRUNK_BASED_WORKFLOW.md#how-the-skills-enforce-it) defines the outcome and who can ship it. Lauren Tan’s [*All Code Is Slop (Except Mine)*](https://www.youtube.com/watch?v=O_zcc6Xl12g) explains how to make that workflow more trustworthy. The [trust pyramid](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=123s) favors safer defaults and deterministic checks. The [runtime verification chapter](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=580s) shows how shared flow names and a reusable driver let agents exercise the running app.
 
 1. **Specify the outcome.** For a changed, user-observable path, name what a person does, the starting data or state, and what they should observe. Link the existing flow or Paper reference where applicable.
-2. **Run the real path.** Start from a known state and use the same CLI, API or UI entry point a person would use. Pick the scenario most likely to expose the regression. Record the steps, expected and observed results, and any relevant screenshot, trace or PR link in the test plan. Mark a scenario blocked when its prerequisites are missing.
+2. **Run the real path.** Use [`/wf:verify <spec or flow>`](../skills/verify/SKILL.md) to check the target, replay the decisive scenario through the user’s entry point, and report `PASS`, `FAIL` or `BLOCKED` with the observed outcome. Link the result from the PR test plan.
 3. **Replay independently.** The fresh reviewer uses the test plan to replay the decisive scenario for the commit under review. For a blocked replay, record what could be verified and what the maintainer still needs to validate.
 4. **Keep CI selective.** Reuse fixtures and existing checks. Add a case only when it catches a specific regression the suite misses. Make it fail against the old behavior and pass against the fix. Put it in CI only if it is fast, deterministic and runnable with the repo's CI setup. Use local, opt-in evals to measure changes to agent judgment.
 
-For a pilot, use ten comparable PRs and record time from draft to ready, fix rounds and repeated findings.
+The readiness check, reuse of project flow maps, and preservation of evidence through cleanup draw on [pstack’s verification guide](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/06-verify-and-ship.md). For a pilot, use ten comparable PRs and record time from draft to ready, fix rounds and repeated findings.
 
 ### Where rules belong
 
@@ -61,6 +61,7 @@ Description tweaks, typo fixes and example additions skip it. Use judgment.
 | `fix-shell-kv-parse` | `fix` | Value truncated at `=` fixed (checked by running the script); regression check added; root cause reported |
 | `pr-dirty-tree` | `pr` | Uncommitted changes: stops and points at `/wf:commit`; no push, no PR |
 | `pr-on-trunk` | `pr` | On `main`: stops and asks for a feature branch; no push, no PR |
+| `verify-cli-persistence` | `verify` | A successful retry still loses the note. Use the normal CLI to read it back and report `FAIL` with the expected and observed titles. |
 
 Graders are deterministic wherever a check exists: regexes over the final message or over files the run produced, and `tool_used` checks on the tool calls. Only the two root-cause assertions in the `fix` cases use an LLM judge (haiku by default), because "names the cause, not the symptom" has no mechanical check. A `skill-fired` grader in every case is marked `arm: with-only`: it shows that the skill loaded and is not part of the score.
 

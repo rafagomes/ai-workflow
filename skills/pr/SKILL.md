@@ -100,7 +100,7 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
    Agent(
      subagent_type: "wf:reviewer",
      description: "Review PR branch",
-     prompt: "Base: <base>\nSpec: <spec-path, or 'none'>\nRisk: <tier from the body>\nVerify: <the project's lint / typecheck / test commands>\nAcceptance: <decisive runtime scenario from the approved spec or task request, or 'none'>"
+     prompt: "Base: <base>\nSpec: <spec-path, or 'none'>\nRisk: <tier from the body>\nVerify: <the project's lint / typecheck / test commands>\nAcceptance: <decisive runtime scenario from the approved spec or task request, or 'none'>\nAcceptance guide: <absolute path to the loaded wf plugin's skills/verify/SKILL.md, when applicable>"
    )
    ```
 
@@ -111,7 +111,7 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
    - A passing verdict advances only with `ACCEPTANCE: PASS` for a required scenario, or `N/A` when none applies. Leave a blocked or missing required replay in draft and report the prerequisite.
    - `PASS`, and no LOW finding in any round: `Review: PASS`; go to step 10.
    - `PASS`, with LOW findings from this or an earlier round: `Review: PASS_WITH_NITS`; list them all in the final report; go to step 10.
-   - `FIX_REQUIRED`: change only what the listed HIGH/MED items require, including the callers, docs and tests the fix needs (LOW items are listed, never fixed in a fix cycle), each fix with a test that fails without it where the project's suite can test it (otherwise say how it was verified). Re-run the project's lint, typecheck and the whole test suite, replay any affected runtime scenario, and commit (conventional message) and push the fixes. Update the PR test plan with evidence for the new SHA before you re-dispatch the reviewer with two extra lines, `Previous findings: <list>` and `Reviewed at: <the REVIEWED_AT sha of the latest verdict>`. That is a narrow re-review: it reads the fix commits; what they broke blocks as usual, and a defect that was already there blocks only when HIGH.
+   - `FIX_REQUIRED`: change only what the listed HIGH/MED items require, including the callers, docs and tests the fix needs (LOW items are listed, never fixed in a fix cycle), each fix with a test that fails without it where the project's suite can test it (otherwise say how it was verified). Re-run the project's lint, typecheck and the whole test suite, replay any affected runtime scenario with `/wf:verify`, and commit (conventional message) and push the fixes. Update the PR test plan with evidence for the new SHA before you re-dispatch the reviewer with two extra lines, `Previous findings: <list>` and `Reviewed at: <the REVIEWED_AT sha of the latest verdict>`. That is a narrow re-review: it reads the fix commits; what they broke blocks as usual, and a defect that was already there blocks only when HIGH.
 
    At most 2 fix cycles. If cycle 2 still returns `FIX_REQUIRED`, record `Review: NEEDS_HUMAN — <count> HIGH/MED unresolved after 2 cycles` (add `Spec ambiguity suspected at <spec-path>` if one finding category recurred), leave the PR a draft, and stop looping. `PASS_WITH_NITS` and `NEEDS_HUMAN` are this skill's labels, not reviewer verdicts. A `PASS` applies to its recorded commit.
 

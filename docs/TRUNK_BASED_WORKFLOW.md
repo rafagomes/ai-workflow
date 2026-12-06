@@ -124,7 +124,7 @@ This toolkit is wired so the trunk-based rules are defaults, not discipline:
 
 | Skill | What it enforces |
 |-------|------------------|
-| **`/wf:spec`** | If the feature is estimated at over ~1,000 source lines and is more than one concern, produces N sub-specs under `docs/specs/<feature>/NNN_<slice>.md` with an index. Each sub-spec has a `## Feature Flag` section. Records a risk tier per spec and slice. |
+| **`/wf:spec`** | If the feature is estimated at over ~1,000 source lines and is more than one concern, produces N sub-specs under `docs/specs/NNN_<slug>/MMM_<slice>.md` with an index. Each sub-spec has a `## Feature Flag` section. Records a risk tier per spec and slice. |
 | **`/wf:feature`** | Requires a typed branch (`feat/<slug>`). Runs a slice-size gate (`git diff --numstat`, added source lines and changed files) — stops and asks when the change is past ~1,000 lines or ~40 files and more than one concern. Checks the risk tier against the diff. Verifies the feature flag wiring from the spec. Implements sliced specs one slice at a time. |
 | **`/wf:fix`** | Requires `fix/<slug>`. Same slice-size gate and tier check. |
 | **`/wf:setup-verification` and `/wf:verify`** | Record a recipe only after it passes, then replay the named flow through its normal entry point and retain the observed result. |
@@ -142,14 +142,17 @@ flowchart TD
     REVIEW -->|Blocked or budget exhausted| HOLD["Keep draft and report why"]
     REVIEW -->|Gates clear| HEAD{"Scope, head, and source ref<br/>match the review?"}
     HEAD -->|New head| AGAIN["Recheck and review the new head"]
-    HEAD -->|Unverifiable| HOLD
-    HEAD -->|Match| READY["Ready for review"]
+    HEAD -->|Unverifiable| STATE["Report observed PR state"]
+    HEAD -->|Match| MARK["Mark ready and recheck scope and refs"]
+    MARK -->|Confirmed| READY["Ready for review"]
+    MARK -->|Unconfirmed| RESTORE["Try to restore draft"]
+    RESTORE --> STATE
     READY -->|Manual or supervised| HUMAN["Maintainer merges"]
     READY -->|Eligible and authorized Autopilot| CI["Wait for CI on the reviewed head"]
     CI -->|Pass and exact head| MERGE["Merge with expected head SHA"]
 ```
 
-A second head change during the readiness retry leaves the PR in draft. During Autopilot’s CI wait, a changed head returns the PR to draft for review. Confirmed CI failures use the fix budget, and inconclusive checks park the merge. Autopilot requires a repository-enforced merge target and parks deferred merge-queue work for a maintainer. The diagram shows the default review path. `/wf:pr --draft` keeps the PR in draft after review, and the prose-only `--no-review` exception is documented in [the PR skill](../skills/pr/SKILL.md).
+When a stale head is found and the PR is confirmed as a draft, run one fresh review. A second change leaves it in draft. If the check after marking ready fails, attempt to restore draft and report whether GitHub confirmed it. During Autopilot’s CI wait, a changed head returns the PR to draft for review. Confirmed CI failures use the fix budget, and inconclusive checks park the merge. Autopilot requires a repository-enforced merge target and parks deferred merge-queue work for a maintainer. The diagram shows the default review path. `/wf:pr --draft` keeps the PR in draft after review, and the prose-only `--no-review` exception is documented in [the PR skill](../skills/pr/SKILL.md).
 
 ---
 
@@ -158,10 +161,7 @@ A second head change during the readiness retry leaves the PR in draft. During A
 ### A small feature (one concern)
 
 ```bash
-# 1. Spec
-/wf:spec user-avatar-upload
-
-# 2. Branch + worktree under .claude/worktrees/ (ignore that path once, globally)
+# 1. Branch + worktree under .claude/worktrees/ (ignore that path once, globally)
 if ! git check-ignore -q .claude/worktrees/x; then
   f=$(git config --global core.excludesFile || echo "${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore")
   f=${f/#\~/$HOME}; mkdir -p "$(dirname "$f")" && echo '.claude/worktrees/' >> "$f"
@@ -170,6 +170,9 @@ fi
 git fetch origin
 git worktree add -b feat/user-avatar-upload .claude/worktrees/avatar origin/main
 cd .claude/worktrees/avatar
+
+# 2. Write the spec in the same worktree
+/wf:spec user-avatar-upload
 
 # 3. Implement, then ship
 /wf:feature user-avatar-upload
@@ -200,7 +203,8 @@ git push origin --delete feat/user-avatar-upload
 # docs/specs/002_oauth-integration/004_ui-login-button.md
 # Each sub-spec names the feature flag: `oauth_enabled` (default off)
 
-# 2. Implement each slice in its own branch, back to back
+# 2. Land the approved spec in its own docs PR before starting the slices.
+# 3. Fetch trunk and start each slice in its own worktree.
 git fetch origin
 git worktree add -b feat/oauth-integration-provider-config .claude/worktrees/oauth-1 origin/main
 cd .claude/worktrees/oauth-1
@@ -209,7 +213,7 @@ cd .claude/worktrees/oauth-1
 # after merge: cd back, `git worktree remove .claude/worktrees/oauth-1`, delete the branch
 # repeat for 002, 003, 004
 
-# 3. Flip the flag when 004 merges (or on product's timeline)
+# 4. Flip the flag when 004 merges (or on product's timeline)
 ```
 
 Note: slices 002–004 are cut from `main` *after* 001 is merged — never stacked on 001's branch.

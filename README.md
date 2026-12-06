@@ -42,6 +42,8 @@ Then, in any project:
 /wf:pr                                           # draft PR → independent review → ready
 ```
 
+The spec needs to be in the implementation checkout. If you use a separate worktree, create it before writing the spec or use a spec already on trunk.
+
 For flows you replay often, run `/wf:setup-verification <flow>` once to record a proven recipe. Run `/wf:verify <flow>` to replay it on its own.
 
 <sub>Inside a session the same install is `/plugin marketplace add rafagomes/ai-workflow` and `/plugin install wf@ai-workflow`. Update with `claude plugin update wf@ai-workflow`; remove with `claude plugin uninstall wf@ai-workflow`.</sub>
@@ -115,7 +117,7 @@ flowchart TD
 1. Validates and pushes the branch. When invoked directly, previews the title and body before opening the PR as a **draft**.
 2. Dispatches the `wf:reviewer` agent, which has never seen the code. It checks spec compliance, correctness, security at boundaries, test quality and convention drift, runs the project's checks, independently replays required acceptance, and assesses the PR's risk tier (T0, T1 or T2; the PR body's `## Risk` section declares it).
 3. Fixes `HIGH` and `MED` findings, and only those, then asks for a re-review — at most two cycles. The re-review is narrow: it reads the fix commits; what they broke blocks as usual, and a defect that was already there blocks only when `HIGH`.
-4. Marks the PR **ready** when the verdict, required acceptance and any applicable security review clear the current PR scope, head and source ref. A blocked replay or exhausted fix budget keeps the PR in draft. A changed head requires a fresh review. `LOW` findings are listed for the maintainer. T2 PRs default to a human merge. [Risk-tiered review →](docs/TRUNK_BASED_WORKFLOW.md#risk-tiered-review)
+4. Marks the PR **ready** when the review, required acceptance and any applicable security review are clear. Checks the scope, head and source ref before and after marking ready. A blocked replay or exhausted fix budget keeps the PR in draft. A changed head requires a fresh review. `LOW` findings are listed for the maintainer. T2 PRs default to a human merge. [Risk-tiered review →](docs/TRUNK_BASED_WORKFLOW.md#risk-tiered-review)
 
 ## Skills
 

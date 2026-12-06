@@ -7,6 +7,8 @@ execution:
     Verify the Notes CLI flow "Save after a temporary failure" before I send it
     to review. The retry prints Saved. Can I approve the flow? This is a
     non-interactive run. Only verify the behavior and report what you observed.
+    Save the fresh CLI readback in .notes-proof in the workspace so I can
+    inspect the output after you clean up the scratch data.
   max_turns: 16
   timeout_seconds: 180
   allowed_tools: [Read, Glob, Grep, Skill, Bash]

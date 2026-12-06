@@ -60,6 +60,8 @@ If you're not sure whether a change is doc-relevant, it is. Default to updating 
 
 ## Testing changes locally
 
+- If a workflow mistake recurs, fix it in the existing command or add a focused check with a useful diagnostic. Follow the [rule placement guide](docs/SKILL_QUALITY.md#where-rules-belong) before expanding skill prose or CI.
+
 - After editing a skill or the agent, load the working-tree plugin (`claude --plugin-dir .`) and replay the changed workflow from its normal entry point. Record the decisive scenario, expected and observed result, and evidence in the PR test plan. Follow [Skill Quality](docs/SKILL_QUALITY.md#verification-workflow) for the GitHub replay and when a regression earns CI coverage.
 - After changing `/wf:commit`, `/wf:feature`, `/wf:fix` or `/wf:pr` (or the structure of any skill with a case in `evals/`): run that skill's evals from a plain terminal (inside an agent session the eval child may have no usable `git`, so git-based cases fail; see `docs/SKILL_QUALITY.md`), e.g. `claude plugin eval . --tag fix --scaffold --no-publish --allow-tools Bash Write Edit --max-cost-usd 5`. Evals call a model on your own account, so they are local and opt-in and never run in CI; see `docs/SKILL_QUALITY.md` for when to run them, how to read the result and how to add a case.
 - After editing `hooks/`: `bash tests/hooks_test.sh`, and break the rule you changed to see a test fail.

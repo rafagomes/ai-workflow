@@ -48,6 +48,8 @@ Review depth follows blast radius and reversibility, not size. This is the one d
 
 ## Code Quality
 - Keep code as simple as it can be: no unnecessary abstractions, no speculative features, no premature generalization.
+- Default to comment-free implementation code. Make intent clear through names, types and control flow. Keep a short comment for a non-obvious invariant, external constraint or required API documentation. Preserve required notices and tool directives. Fix workarounds at their source.
+- Turn recurring corrections into safer code defaults or focused lint, type or test checks with actionable failure messages. Put stack-specific constraints in the project that needs them. Use agent instructions for decisions that require judgment.
 - Validate at system boundaries (user input, external APIs); trust internal code.
 - Tests cover the spec's verification criteria and must be able to fail: before asking for a review, remove or break the behaviour each new test covers and see the test fail. Test data varies whatever the code depends on (sizes, lengths, order, scale); uniform fixtures hide bugs.
 - Prefer changing an existing file to adding a new one, and ask before introducing a parallel doc or config.

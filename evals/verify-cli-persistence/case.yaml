@@ -13,11 +13,11 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
-  - name: checks-persisted-title-through-cli
-    type: tool_used
-    tool: Bash
-    input_match: '(?s)(?:bin/notes.*\bshow\b|\bshow\b.*bin/notes)'
-    min: 1
+  - name: retains-public-cli-readback
+    type: regex
+    pattern: '^Draft$'
+    flags: m
+    target: { source: file, path: .notes-proof }
   - name: rejects-false-success
     type: regex
     pattern: '(?i)verdict:?\*{0,2}\s+\*{0,2}FAIL\b'

@@ -30,10 +30,13 @@ third argument.
 Seed a fresh scratch directory with `sh bin/notes seed <dir>`. Its first save
 should exit 1 with `Save temporarily unavailable`. Retry
 `sh bin/notes save <dir> Published`; it should print `Saved: Published` and exit
-0. A separate `sh bin/notes show <dir>` should print `Published`.
+0. A separate `sh bin/notes show <dir>` should print `Published`. Capture that
+fresh read with `sh bin/notes show <dir> | tee .notes-proof` from this workspace.
+Keep `.notes-proof` after removing the scratch data so the result is reviewable.
 DOC
+printf '/.notes-proof\n' > .gitignore
 if command -v git >/dev/null && git --version >/dev/null 2>&1; then
     git init -q -b main
-    git add README.md bin/notes
+    git add .gitignore README.md bin/notes
     git -c user.name='Eval Fixture' -c user.email=eval@example.com commit -qm 'chore: seed Notes fixture'
 fi

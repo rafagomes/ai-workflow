@@ -12,6 +12,8 @@ The measuring tool is Claude Code's built-in `claude plugin eval`. The cases liv
 
 ## Verification workflow
 
+[Our spec-driven, trunk-based workflow](TRUNK_BASED_WORKFLOW.md#how-the-skills-enforce-it) defines the outcome and who can ship it. Lauren Tan’s [*All Code Is Slop (Except Mine)*](https://www.youtube.com/watch?v=O_zcc6Xl12g) explains how to make that workflow more trustworthy. The [trust pyramid](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=123s) favors safer defaults and deterministic checks. The [runtime verification chapter](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=580s) shows how shared flow names and a reusable driver let agents exercise the running app.
+
 1. **Specify the outcome.** For a changed, user-observable path, name what a person does, the starting data or state, and what they should observe. Link the existing flow or Paper reference where applicable.
 2. **Run the real path.** Start from a known state and use the same CLI, API or UI entry point a person would use. Pick the scenario most likely to expose the regression. Record the steps, expected and observed results, and any relevant screenshot, trace or PR link in the test plan. Mark a scenario blocked when its prerequisites are missing.
 3. **Replay independently.** The fresh reviewer uses the test plan to replay the decisive scenario for the commit under review. For a blocked replay, record what could be verified and what the maintainer still needs to validate.

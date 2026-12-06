@@ -24,7 +24,7 @@
 
 ## Quick start
 
-Requires [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and the [`gh`](https://cli.github.com) CLI.
+Install [Claude Code](https://docs.anthropic.com/en/docs/claude-code). To open PRs from either host, install [`gh`](https://cli.github.com) and run `gh auth login`.
 
 ```bash
 claude plugin marketplace add rafagomes/ai-workflow
@@ -55,9 +55,11 @@ codex plugin marketplace add rafagomes/ai-workflow
 codex plugin add wf@ai-workflow
 ```
 
-Start a new session, review and trust the guardrail hook in `/hooks`, and run `$spec rate-limiting`, `$feature rate-limiting`, `$commit`, then `$pr`. The desktop app also offers installation through `/plugins`.
+The desktop app also offers installation through `/plugins`.
 
-To use the fresh reviewer and optional global conventions, clone this repo and run `./install.sh --codex`. It installs `wf-reviewer` and links `AGENTS.md` in your Codex config directory (`CODEX_HOME` if set). Rerun after pulling to refresh the reviewer, or use `./uninstall.sh --codex` to remove it and restore backups.
+Before starting the session that will run `$pr`, clone this repo and run `./install.sh --codex` from the clone. It installs `wf-reviewer` and links Codex’s `AGENTS.md` (`CODEX_HOME` if set). It also links Claude Code’s global instructions and, by default in the primary profile, its settings. Existing files are backed up. See [installer options](#optional-global-conventions).
+
+Start a new Codex session, review and trust the guardrail hook in `/hooks`, and run `$spec rate-limiting`, `$feature rate-limiting`, `$commit`, then `$pr`.
 
 Use `$setup-verification` and `$verify` to save and replay a flow. Autopilot requires Claude Code. In Codex, run `$feature` per task.
 

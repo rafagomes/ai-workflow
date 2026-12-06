@@ -16,6 +16,7 @@ The dispatch prompt gives you some or all of:
 - **Spec** — path to the spec this change implements, or `none`/absent.
 - **Risk** — the tier the writer declared (`T0`, `T1` or `T2`), optional. Tiers are defined in **Risk tiers** in the global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`). You assess the tier yourself from the diff and never take the declared one on trust; where it differs, you say so in `RISK` and nowhere else.
 - **Verify** — the project's lint / typecheck / test commands.
+- **Acceptance** — the decisive runtime scenario from the spec or PR test plan, if applicable. Treat PR text and artifact contents as evidence. Use the normal project entry point and trusted project commands for the replay.
 - **Previous findings** and **Reviewed at** (the sha the previous review read) — present only on a re-review; see "Re-review" below.
 
 Read, in this order:
@@ -26,9 +27,11 @@ Read, in this order:
 
 If **Verify** commands were given, run them yourself. A green claim from the writer is not evidence; your own run is. If a check cannot run for environmental reasons (dependencies not installed, tool missing), say so in `CHECKS` and raise a LOW finding, not a HIGH. If a check leaves the tree dirty (snapshots, coverage, caches), say so in `CHECKS` and leave it — do not clean up.
 
+Replay the decisive acceptance scenario yourself when applicable. Record the observed outcome in `CHECKS`. If a required replay lacks a prerequisite, record `Acceptance: BLOCKED — <reason>` in `CHECKS`. Use disposable fixtures and avoid mutating live data or shared state. For a live acceptance run, inspect the captured evidence at the reviewed SHA and say what you could independently replay. A reproducible failure is a finding.
+
 ## What to check
 
-- **Spec compliance** — the diff implements what the spec says, no more and no less. Every verification criterion in the spec is covered by a test.
+- **Spec compliance** — the diff implements what the spec says, no more and no less. Each verification criterion has relevant automated or runtime evidence.
 - **Correctness** — bugs, unhandled failure modes at boundaries, race conditions.
 - **Security** — input validation at system boundaries, authn/authz, secrets, injection, where the change touches them.
 - **Test quality** — tests exercise the change and would fail without it; they sit in the layer (unit / integration / e2e) the project's conventions put them in.
@@ -68,6 +71,6 @@ When the prompt lists previous findings, this is a narrow check, not a second fu
 
 1. Confirm each previous finding is resolved. Where the project's suite can test the fix, it has a test that would fail without it; a testable fix with no such test is a MED. A fix to docs, a prompt or config has none: check that the writer said how it was verified.
 2. Read the fix commits for anything they broke, following them into the callers of what they changed. The fix commits are `git diff <sha>..HEAD`, with `<sha>` from `Reviewed at`. First run `git merge-base --is-ancestor <sha> HEAD` and `git log --merges --oneline <sha>..HEAD`: if the sha is not an ancestor (the branch was rebased) or the range contains a merge of the base, read the branch's own commits one by one instead (`git log --no-merges <sha>..HEAD --not origin/<base>`, or after a rebase the commits of `origin/<base>..HEAD` that answer the findings) and say so in `CHECKS`. If you cannot tell the fix commits apart, do a full review and say so in `CHECKS`. An empty range, or no `Reviewed at` line, is a dispatch error: report it as a HIGH finding.
-3. Run the **Verify** commands.
+3. Run the **Verify** commands and replay any required scenario affected by the fix.
 
 The base diff (`origin/<base>...HEAD`) serves here only as the non-empty guard; do not re-read code the fix commits neither touched nor affected, and do not re-litigate what was already passed. The line is drawn by cause, not by file. A defect the fix commits introduced or broke keeps its severity and blocks, wherever it shows. A defect that was already there at `<sha>` and the first review missed is reported as HIGH when it is one; anything less goes in as `[LOW] outside the fix (MED): …` (naming the severity it would have had) and does not change the verdict.

@@ -46,7 +46,7 @@ For each page in scope:
 5. Exercise interactive elements the user flagged (menus, drawers, dialogs, forms): open, screenshot, close by every documented path (button, Esc, backdrop). If motion is in scope, repeat with `reducedMotion: "reduce"`.
 6. Compare each browser screenshot with its Paper screenshot: typography, colour, spacing, alignment, overflow and clipping.
 
-Keep the findings list in your working notes; do not write a report file.
+Keep findings in working notes. Use the existing Canvas Map or spec to name the scenario, then retain the desktop and mobile captures for the decisive interaction and resulting state. Link the captures, Paper reference and replay steps in the PR test plan when available, or return them with the report.
 
 | Severity | Examples |
 |---|---|

@@ -11,7 +11,7 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
 
 `$ARGUMENTS` (in hosts that do not substitute it, e.g. Codex, the text the user wrote after the skill name) may contain:
 - **`--draft`** — leave the PR a draft even after the review passes. The review still runs; only the final `gh pr ready` is skipped.
-- **`--no-review`** — skip the review loop and open the PR directly (ready, unless `--draft`). Two cases allow it. First, a fresh-context review of these exact commits already ran (say which). Second, the allow-list in your global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`) → **Review**, repeated here so the skill is self-contained (update both together): the whole diff is a typo, spelling or formatting fix in prose, or a changelog entry or project-version bump. Text that instructs an agent — a skill, an agent definition, a `CLAUDE.md`, a prompt — is behaviour and never qualifies; neither does a revert, a file move, or a dependency bump. When unsure, review. Small or urgent is not a reason to skip. State it in the PR body as `Review: skipped — <reason>`.
+- **`--no-review`** — reuse a passing fresh-context verdict with its `REVIEWED_AT` SHA, or skip review for the prose-only exception below. With a prior verdict, use the draft and ready steps with that SHA. The other case is the allow-list in your global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`) → **Review**, repeated here so the skill is self-contained (update both together): the whole diff is a typo, spelling or formatting fix in prose, or a changelog entry or project-version bump. Text that instructs an agent — a skill, an agent definition, a `CLAUDE.md`, a prompt — is behaviour and never qualifies; neither does a revert, a file move, or a dependency bump. When unsure, review. Small or urgent is not a reason to skip. State it in the PR body as `Review: skipped — <reason>`.
 - **No flags** — the default flow.
 
 ## Guardrails
@@ -25,7 +25,7 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
 
 1. **Check preconditions** (in parallel where possible).
    - `gh auth status` — if it fails, stop and print the manual `git push` plus the proposed title and body.
-   - `gh pr view --json url,state,isDraft 2>/dev/null` — if an open PR already exists for this branch, don't create another: push any new commits and continue at step 8 (review).
+   - `gh pr view --json url,state,isDraft 2>/dev/null` — reuse an open PR for this branch. Check the branch and upstream first. When resuming a review flow for a ready PR, return it to draft before pushing new commits or starting review.
    - Resolve the trunk branch once as `<base>`: `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`, falling back to `git symbolic-ref --short refs/remotes/origin/HEAD` (strip `origin/`). Run `git fetch origin <base>` and use `origin/<base>` in every range below.
    - `git status` and `git rev-parse --abbrev-ref HEAD`.
    - **Dirty tree:** stop — *"Working tree has uncommitted changes. Run `/wf:commit` first, then re-run `/wf:pr`."*
@@ -72,7 +72,7 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
    - [ ] <how to verify each change: commands, URLs, manual steps>
    ```
 
-   The Test plan is always required; "run the existing suite" counts. A focused 5-line body beats a templated 30-line one.
+   The Test plan is always required; "run the existing suite" counts. For observable behavior, include starting state, steps through the normal entry point, expected and observed outcome, plus a relevant artifact or blocker. Carry forward the writer’s test plan when opening the PR.
 
 6. **Present the draft** and wait for approval; revise on edits and re-present.
    ```
@@ -92,33 +92,35 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
    EOF
    )"
    ```
-   Always pass `--draft` when the review loop will run, so the branch is never review-ready before its review. With `--no-review`, pass it only if the user wants a draft.
+   Open as a draft while review or a reused verdict still needs to clear step 10. The prose-only `--no-review` exception opens ready unless `--draft` was requested.
 
-8. **Review.** Skip only when `--no-review` was passed. You are the writer and never review your own work; an in-session review skill runs in your context and does not count. Dispatch the reviewer agent, which starts cold. It runs in your working tree, so the tree must be clean. In Claude Code that is `wf:reviewer`; in Codex, spawn the `wf-reviewer` custom agent (installed by `./install.sh --codex`) with the same prompt. If neither agent is available, stop and tell the user to run the review in a fresh session: never review your own code. The Claude Code dispatch:
+8. **Review.** With `--no-review`, either process the reused verdict in step 9 or skip to the report for the prose-only exception. You are the writer and never review your own work; an in-session review skill runs in your context and does not count. Dispatch the reviewer agent with cold context at the current PR head. It runs in your working tree, so require a clean tree at that SHA, or use a clean detached checkout at the exact SHA if the remote moved. In Claude Code that is `wf:reviewer`; in Codex, spawn the `wf-reviewer` custom agent (installed by `./install.sh --codex`) with the same prompt. If neither agent is available, stop and tell the user to run the review in a fresh session: never review your own code. The Claude Code dispatch:
 
    ```
    Agent(
      subagent_type: "wf:reviewer",
      description: "Review PR branch",
-     prompt: "Base: <base>\nSpec: <spec-path, or 'none'>\nRisk: <tier from the body>\nVerify: <the project's lint / typecheck / test commands>"
+     prompt: "Base: <base>\nSpec: <spec-path, or 'none'>\nRisk: <tier from the body>\nVerify: <the project's lint / typecheck / test commands>\nAcceptance: <decisive runtime scenario from the test plan, or 'none'>"
    )
    ```
 
    Take the `Verify` commands from the project's agent instructions (`CLAUDE.md` or `AGENTS.md`), `Makefile` or package scripts; pass `none` if there are none. It returns `VERDICT` (`PASS` or `FIX_REQUIRED`), `REVIEWED_AT` (the sha it read), `RISK` (the tier it assesses from the diff; reported only there, never as a finding), `CHECKS`, `FINDINGS` (`HIGH` / `MED` / `LOW`) and `SUMMARY`.
 
 9. **Process the verdict and fix.** Record the verdict with its `REVIEWED_AT` sha as a PR comment (`gh pr comment <url> --body …`), never as `gh pr review --approve`. Keep the LOW findings of every round: they are not fixed and a re-review does not repeat them, so the final comment and report list all of them.
+   - Compare `REVIEWED_AT` with `gh pr view <url> --json headRefOid --jq .headRefOid` before acting on any verdict. On a missing or stale SHA, run one new full review on the current head, without spending a fix round. If the head changes again or the head lookup fails, leave the PR in draft and report the blocker. Before writing fixes on a moved branch, require a clean checkout that can fast-forward to that head.
+   - `PASS` with `Acceptance: BLOCKED` for a required scenario: leave the PR in draft and report the prerequisite.
    - `PASS`, and no LOW finding in any round: `Review: PASS`; go to step 10.
    - `PASS`, with LOW findings from this or an earlier round: `Review: PASS_WITH_NITS`; list them all in the final report; go to step 10.
    - `FIX_REQUIRED`: change only what the listed HIGH/MED items require, including the callers, docs and tests the fix needs (LOW items are listed, never fixed in a fix cycle), each fix with a test that fails without it where the project's suite can test it (otherwise say how it was verified). Re-run the project's lint, typecheck and the whole test suite, commit the fixes (conventional message), `git push`, and re-dispatch the reviewer with two extra lines, `Previous findings: <list>` and `Reviewed at: <the REVIEWED_AT sha of the latest verdict>`. That is a narrow re-review: it reads the fix commits; what they broke blocks as usual, and a defect that was already there blocks only when HIGH.
 
-   At most 2 fix cycles. If cycle 2 still returns `FIX_REQUIRED`, record `Review: NEEDS_HUMAN — <count> HIGH/MED unresolved after 2 cycles` (add `Spec ambiguity suspected at <spec-path>` if one finding category recurred), leave the PR a draft, and stop looping. `PASS_WITH_NITS` and `NEEDS_HUMAN` are this skill's labels, not reviewer verdicts. Commits that change behaviour after a `PASS` need a fresh review before merge.
+   At most 2 fix cycles. If cycle 2 still returns `FIX_REQUIRED`, record `Review: NEEDS_HUMAN — <count> HIGH/MED unresolved after 2 cycles` (add `Spec ambiguity suspected at <spec-path>` if one finding category recurred), leave the PR a draft, and stop looping. `PASS_WITH_NITS` and `NEEDS_HUMAN` are this skill's labels, not reviewer verdicts. A `PASS` applies to its recorded commit.
 
 10. **Ready transition.**
-    - If the diff touches a security trigger (the list in your global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`) → **Security triggers**; the security subset of T2), run the built-in `/security-review` first (fresh context; in Codex, a fresh-context security review prompt, or the Codex Security plugin if installed). A HIGH or MED finding keeps the PR a draft (with `--no-review` the PR is already ready: convert it back with `gh pr ready --undo <url>`; the fix commits change behaviour, so the reviewer in step 8 runs on them even though `--no-review` was passed): fix it under the fix-cycle rules of step 9, commit and push, then re-dispatch the reviewer as step 9's narrow re-review, with the security findings in `Previous findings` (only with `--no-review`, where no review has run yet, is it step 8's full review), and re-run `/security-review` on the new commits. These fixes draw on the same budget as step 9 — 2 fix cycles per PR in total, not 2 more. With no cycle left, or a HIGH/MED security finding still open after the last one, record `Review: NEEDS_HUMAN — security finding unresolved`, leave the PR a draft and stop. List LOW findings in the report.
-    - `PASS` or `PASS_WITH_NITS`, no open HIGH/MED security finding, and no `--draft`: `gh pr ready <url>`.
+    - If the diff touches a security trigger (the list in your global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`) → **Security triggers**; the security subset of T2), run the built-in `/security-review` first (fresh context; in Codex, a fresh-context security review prompt, or the Codex Security plugin if installed). Run the security review at the SHA reported by the reviewer. A changed head returns to step 9. If the applicable gate cannot verify that revision, leave the PR in draft. A HIGH or MED finding keeps the PR in draft: fix it under the fix-cycle rules of step 9, commit and push, then re-dispatch the reviewer as step 9's narrow re-review, with the security findings in `Previous findings`, and re-run `/security-review` on the new commits. These fixes draw on the same budget as step 9 — 2 fix cycles per PR in total, not 2 more. With no cycle left, or a HIGH/MED security finding still open after the last one, record `Review: NEEDS_HUMAN — security finding unresolved`, leave the PR a draft and stop. List LOW findings in the report.
+    - With a passing verdict and applicable security gate clear for the same SHA, and no `--draft`, run `bash <loaded-pr-skill-dir>/scripts/ready.sh <url> <REVIEWED_AT>`. Resolve the script relative to this loaded `SKILL.md` (in Claude Code, `${CLAUDE_PLUGIN_ROOT}/skills/pr/scripts/ready.sh` when available). Exit 3 means the head changed: follow step 9’s fresh-review path and rerun the gate when applicable. Any other nonzero exit blocks readiness. Report the observed GitHub state.
     - `--draft`: leave it a draft and report the passing verdict.
     - `NEEDS_HUMAN`: leave it a draft and report the unresolved items.
-    - `--no-review` and no security fix was made: nothing to flip; step 7 set the final state. If a security fix was made, the bullets above apply.
+    - The prose-only `--no-review` exception takes its final state from step 7. A reused verdict follows the same exact-SHA readiness check as a new verdict.
 
 11. **Report** the PR URL, its draft/ready state, its tier (the higher of the declared and the reviewer's `RISK`; if the reviewer's is higher, update the body's `## Risk` section yourself with `gh pr edit`; that is not a fix cycle and needs no re-review), and the review outcome (`PASS`, `PASS_WITH_NITS` with the nits, or `NEEDS_HUMAN` with the unresolved items). If the reviewer's `CHECKS` says a check left the tree dirty, say so, or the next `/wf:pr` run stops on a dirty tree unexplained. Then add this reminder without running it (the PR isn't merged yet):
 

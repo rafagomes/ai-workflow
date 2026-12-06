@@ -38,7 +38,7 @@ Worktree conventions are in your global agent instructions (`~/.claude/CLAUDE.md
 
 1. **Read the spec.** Your tests must cover each Verification Criterion.
 
-2. **Pick a test strategy.** Read the Testing Strategy in `docs/ARCHITECTURE.md` (in older projects, `docs/TECHNICAL_DESIGN_DOCUMENT.md`) if it exists; otherwise infer it from the project (test dirs, `package.json` / `pyproject.toml` / `Makefile`, one or two existing tests). Unit tests always; integration tests when the feature crosses a boundary (API, DB, filesystem, subprocess); e2e only for critical user flows. In a monorepo, run checks from the package the spec touches. If no tests exist yet, set up the minimum infrastructure and tell the user.
+2. **Pick a test strategy.** Read the Testing Strategy in `docs/ARCHITECTURE.md` (in older projects, `docs/TECHNICAL_DESIGN_DOCUMENT.md`) if it exists; otherwise infer it from the project (test dirs, `package.json` / `pyproject.toml` / `Makefile`, one or two existing tests). Use the smallest reliable layer for each criterion and extend an existing case when it can catch the regression. Add CI coverage only for a distinct gap that can run quickly and deterministically there. In a monorepo, run checks from the package the spec touches. If no tests exist yet, set up the minimum infrastructure and tell the user.
 
    Place each test by what it covers, mirroring the project's `unit/` and `integration/` split: a test that crosses a real boundary is integration even if it runs fast, and pure logic is unit. Misplaced tests drift out of the slow-path CI filter and stop catching boundary regressions.
 
@@ -47,6 +47,8 @@ Worktree conventions are in your global agent instructions (`~/.claude/CLAUDE.md
 4. **Implement with tests** at the layers step 2 chose, running them as you go. Vary the test data in whatever the code depends on (sizes, lengths, order, scale); uniform fixtures hide bugs. Before the quality checks, remove or break the behaviour each new test covers and see the test fail; rewrite a test that still passes.
 
 5. **Quality checks.** Run the project's lint, typecheck and tests (commands are in the project's agent instructions (`CLAUDE.md` or `AGENTS.md`) or Makefile); report each in one line (command, result) and paste output only for a failure.
+
+   **Runtime acceptance.** For an observable change, replay the decisive spec scenario using the normal entry point and known starting state. Record the steps, expected and observed result, and an artifact link if useful. Run `/wf:verify-design` for Paper-backed work. Report missing prerequisites explicitly. Pass this evidence in the PR test plan when using `--pr`.
 
    **Feature flag.** If the spec's `**Flag:**` names a flag other than `none` (or its `## Feature Flag` section does), verify the new behavior is gated by it. If the flag does not exist yet, create it, default off, as part of this slice.
 

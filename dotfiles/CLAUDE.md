@@ -7,7 +7,7 @@
 ## Verification
 - Before saying a change is done, run the project's lint, typecheck and tests and fix what fails. Report each check in one line (command, result); paste output only for a failure.
 - If the project has no such checks, say so and say what you verified instead. Never report a check you did not run.
-- Check the result against the spec or design it implements, not only against the checks.
+- Verify observable behavior through the same entry point a user takes. Record the decisive scenario and result in the PR test plan. Add CI coverage only for a distinct regression that can run quickly and deterministically.
 
 ## Workflow
 - Spec first, code second: read the spec before implementing. A bug fix, or a chore that adds no behaviour, needs no spec.

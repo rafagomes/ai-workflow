@@ -126,7 +126,10 @@ Omit template sections that do not apply. Single spec or sub-spec:
 [Only when a flag exists: name, default off, when it flips.]
 
 ## Verification Criteria
-Verification command: [command that runs these checks]
+Verification command: [existing command that runs the applicable checks]
+
+### Runtime Acceptance (when behavior is observable through the product)
+- [ ] [named flow]: from [starting data/state], use [normal CLI, API or UI entry point and actions] → [observable result]. Reference an existing scenario, seed command or Paper artboard when available.
 
 ### Unit Tests
 - [ ] [function/module]: [input] → [expected output]
@@ -141,7 +144,7 @@ Verification command: [command that runs these checks]
 ### E2E Tests (if applicable)
 - [ ] [user flow]: [steps] → [expected outcome]
 
-*Adapt the layers to what the feature touches: pure logic needs unit tests, an API feature unit + integration, a critical user flow all three. Reference the Testing Strategy in `docs/ARCHITECTURE.md` (in older projects, `docs/TECHNICAL_DESIGN_DOCUMENT.md`) if it exists.*
+*Choose the smallest reliable layer that proves each criterion. Reuse fixtures and cases that already cover it. Add an automated case for a distinct gap and put it in CI only if it is fast and deterministic there. Reference the project’s Testing Strategy if it exists.*
 
 ## Out of Scope
 [What this does NOT include]

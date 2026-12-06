@@ -19,7 +19,17 @@ The measuring tool is Claude Code's built-in `claude plugin eval`. The cases liv
 3. **Replay independently.** The fresh reviewer uses the test plan to replay the decisive scenario for the commit under review. For a blocked replay, record what could be verified and what the maintainer still needs to validate.
 4. **Keep CI selective.** Reuse fixtures and existing checks. Add a case only when it catches a specific regression the suite misses. Make it fail against the old behavior and pass against the fix. Put it in CI only if it is fast, deterministic and runnable with the repo's CI setup. Use local, opt-in evals to measure changes to agent judgment.
 
-When the same correction recurs, look first for a better default, API or executable check. Update the skill when the decision still needs judgment. For a pilot, use ten comparable PRs and record time from draft to ready, fix rounds and repeated findings.
+For a pilot, use ten comparable PRs and record time from draft to ready, fix rounds and repeated findings.
+
+### Where rules belong
+
+| When a problem recurs | Where the rule belongs |
+|---|---|
+| An API or default leaves an avoidable bad choice | Fix the shared API, type or default at the source. Use names and control flow to show intent. |
+| A mechanical rule has a clear failure and remedy | Put a targeted check in the system that owns the rule. Say what failed and how to fix it. For example, enforce a desktop app’s main/renderer import boundary in its dependency checker. |
+| A decision depends on product intent or context | Keep it in the spec, project instructions or skill that owns the decision. Verify the user-visible outcome through the normal entry point. |
+
+Default to comment-free implementation code. A short comment can capture an external constraint or a non-obvious invariant, such as why [the PR gate rechecks after GitHub’s ready mutation](../skills/pr/scripts/ready.sh). Keep required API docs, notices and tool directives. Apply the default to code you touch so cleanup stays within the PR’s scope.
 
 ### Replay a PR head change
 

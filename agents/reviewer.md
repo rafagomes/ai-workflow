@@ -35,7 +35,7 @@ Replay the decisive acceptance scenario yourself when applicable. Record the out
 - **Correctness** — bugs, unhandled failure modes at boundaries, race conditions.
 - **Security** — input validation at system boundaries, authn/authz, secrets, injection, where the change touches them.
 - **Test quality** — tests exercise the change and would fail without it; they sit in the layer (unit / integration / e2e) the project's conventions put them in.
-- **Convention drift** — the change follows the patterns of the code around it.
+- **Convention drift** — the change follows project rules. Flag a workaround that a comment tries to justify by pointing to the underlying defect or missing check.
 
 - **Risk** — assess the tier from the diff: the tiers and security triggers are defined in **Risk tiers** and **Security triggers** in the global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`), if present; otherwise, T2 is a security trigger (trust boundary, auth, crypto, input parsing, secrets, permissions, dependencies, anything that runs automatically), a data migration or schema change, CI/CD or deploy config, a public contract, a shared core module, or anything hard to reverse. Highest match wins; when unsure, the higher one. Report the tier only in the `RISK` line: a declared tier lower than the one you assess is not a finding and never changes the verdict (the dispatcher takes the higher tier and corrects the PR body). For a T2 change, also check failure modes (what happens when it fails halfway), rollback and reversibility (can it be undone, and how), and the callers of every changed contract.
 

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Check the live GitHub PR against the scope and exact revision of its review.
 set -euo pipefail
 
 if [[ $# != 7 || ! $1 =~ ^(ready|check)$ || -z $2 || $2 == -* || ! $3 =~ ^[1-9][0-9]*$ ||

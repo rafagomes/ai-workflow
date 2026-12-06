@@ -160,7 +160,7 @@ flowchart LR
 |---|---|
 | `/wf:feature <spec>` | Implements one spec or slice with focused tests, replays the relevant user path, runs checks, and stops at the working tree. `--commit` also commits; `--pr` also opens the PR and runs its review |
 | `/wf:fix <description or issue>` | Root-cause diagnosis, minimal fix, and evidence the reported scenario now passes |
-| `/wf:autopilot [roadmap or phase file]` | Delivers a roadmap, a phase (`--phase <NNN>`) or a GitHub milestone (`--milestone <N>`): each task is developed in a worktree, verified through the real entry point, and reviewed in a fresh context. Authorized merges are pinned to the reviewed PR head. T2 (high-risk) PRs are parked for your merge; `--supervised` leaves every PR open for you; `--dry-run` prints the plan. Schedules a one-shot resume after a usage-limit reset. Runs only when you type it |
+| `/wf:autopilot [roadmap or phase file]` | Delivers a roadmap, a phase (`--phase <NNN>`) or a GitHub milestone (`--milestone <N>`): each task is developed in a worktree, verified through the real entry point, and reviewed in a fresh context. Authorized merges are pinned to the reviewed PR head and require a repository-enforced target. T2 (high-risk) PRs are parked for your merge; `--supervised` leaves every PR open for you; `--dry-run` prints the plan. Schedules a one-shot resume after a usage-limit reset. Runs only when you type it |
 | `/wf:new-project <name> [stack]` | Scaffolds a new repo: `CLAUDE.md` with the real commands, Makefile with lint and test targets, lint-on-edit hook, secret-scanning pre-commit, a free GitHub Actions CI workflow, docs skeleton. Refuses a non-empty directory unless you confirm. Runs only when you type it |
 
 ### Ship

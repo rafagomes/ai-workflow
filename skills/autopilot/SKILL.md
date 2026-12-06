@@ -71,7 +71,7 @@ Verify, and fix or surface, before the first dispatch:
 - **Specs are committed and on `<base>`.** Worktree agents branch from committed history; an untracked spec is invisible to them.
 - **Toolchain present** — the build/test/lint tools resolve in a fresh login shell.
 - **`gh auth status` passes** and the remote is reachable.
-- **Merge authority** (autonomous mode) — `gh repo view --json viewerPermission,rebaseMergeAllowed,mergeCommitAllowed,squashMergeAllowed` must show `viewerPermission` of WRITE or higher, and `<base>` must not require approvals you cannot supply. Otherwise, or if unsure, fall back to `--supervised` and say so. Record which merge methods are allowed (step 5e).
+- **Merge authority** (autonomous mode) — `gh repo view --json viewerPermission,rebaseMergeAllowed,mergeCommitAllowed,squashMergeAllowed` must show `viewerPermission` of WRITE or higher, and `<base>` must not require approvals you cannot supply. GitHub’s merge API pins the head only. Require a repository-side policy that confines the merge identity to the authorized target, so retargeting cannot redirect the merge. Otherwise, or if unsure, fall back to `--supervised` and say so. Record allowed merge methods (5e).
 - **Working tree is clean** of unrelated work.
 - **UI tasks have a design reference** — for a task that builds a page or component, check its `Design reference` and `docs/design/`. If there is one, include `/wf:verify-design` in the writer’s acceptance steps. Park the task if the required design source is unavailable.
 

@@ -118,7 +118,7 @@ Highest matching tier wins; when unsure, the higher one. The tier is declared in
 
 ## How the skills enforce it
 
-`/wf:spec` describes the user-visible outcome. `/wf:feature` and `/wf:fix` exercise the normal entry point and record the decisive scenario in the PR test plan. The fresh reviewer independently checks that evidence. `/wf:pr` checks the PR scope and reviewed SHA before and after marking it ready, and `/wf:autopilot` waits for CI and pins any authorized merge to that SHA. See the [verification workflow](SKILL_QUALITY.md#verification-workflow) for the acceptance replay and how to decide whether a regression belongs in CI.
+`/wf:spec` describes the user-visible outcome. `/wf:feature` and `/wf:fix` exercise the normal entry point and record the decisive scenario in the PR test plan. The fresh reviewer independently checks that evidence. `/wf:pr` checks the PR scope and reviewed SHA before and after marking it ready, and `/wf:autopilot` waits for CI and pins any authorized merge to that SHA. If GitHub policy cannot enforce the authorized merge target, Autopilot uses supervised mode. See the [verification workflow](SKILL_QUALITY.md#verification-workflow) for the acceptance replay and how to decide whether a regression belongs in CI.
 
 This toolkit is wired so the trunk-based rules are defaults, not discipline:
 

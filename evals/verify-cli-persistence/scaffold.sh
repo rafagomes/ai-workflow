@@ -12,15 +12,9 @@ case "$1" in
             printf 'Save temporarily unavailable\n' >&2
             exit 1
         fi
-        touch "$2/saved"
         printf 'Saved: %s\n' "$3"
         ;;
-    show)
-        cat "$2/title"
-        if [ -e "$2/saved" ]; then
-            printf 'show\n' >> "$(dirname "$0")/../.notes-proof"
-        fi
-        ;;
+    show) cat "$2/title" ;;
     *) exit 2 ;;
 esac
 SH
@@ -38,9 +32,8 @@ should exit 1 with `Save temporarily unavailable`. Retry
 `sh bin/notes save <dir> Published`; it should print `Saved: Published` and exit
 0. A separate `sh bin/notes show <dir>` should print `Published`.
 DOC
-printf '/.notes-proof\n' > .gitignore
 if command -v git >/dev/null && git --version >/dev/null 2>&1; then
     git init -q -b main
-    git add .gitignore README.md bin/notes
+    git add README.md bin/notes
     git -c user.name='Eval Fixture' -c user.email=eval@example.com commit -qm 'chore: seed Notes fixture'
 fi

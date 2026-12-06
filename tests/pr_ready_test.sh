@@ -13,7 +13,7 @@ cat > "$sandbox/gh" <<'FAKE'
 #!/usr/bin/env bash
 set -eu
 [[ $1 == pr && $3 == 42 && $4 == --repo && $5 == rafagomes/ai-workflow ]]
-IFS=$'\t' read -r head draft state base branch cross < "$PR_FIXTURE"
+IFS=$'\t' read -r head draft state base branch source_repo < "$PR_FIXTURE"
 case "$2" in
     view)
         if [[ $GH_FIXTURE_MODE != unreadable-on-ready || $draft == true ]]; then
@@ -31,7 +31,7 @@ case "$2" in
                 ;;
             *) exit 2 ;;
         esac
-        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$head" "$draft" "$state" "$base" "$branch" "$cross" > "$PR_FIXTURE"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$head" "$draft" "$state" "$base" "$branch" "$source_repo" > "$PR_FIXTURE"
         ;;
     *) exit 2 ;;
 esac
@@ -39,12 +39,12 @@ FAKE
 chmod +x "$sandbox/gh"
 
 transition() {
-    bash "$root/skills/pr/scripts/ready.sh" "$1" rafagomes/ai-workflow 42 main feat/example "$2"
+    bash "$root/skills/pr/scripts/ready.sh" "$1" rafagomes/ai-workflow 42 main rafagomes/ai-workflow feat/example "$2"
 }
 
 old=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 current=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-printf '%s\ttrue\tOPEN\tmain\tfeat/example\tfalse\n' "$current" > "$PR_FIXTURE"
+printf '%s\ttrue\tOPEN\tmain\tfeat/example\trafagomes/ai-workflow\n' "$current" > "$PR_FIXTURE"
 status=0
 transition ready "$old" > "$sandbox/output" 2>&1 || status=$?
 if [[ $status != 3 || $(cut -f2 "$PR_FIXTURE") != true ]]; then
@@ -56,7 +56,7 @@ transition ready "$current"
 [[ $(cut -f2 "$PR_FIXTURE") == false ]]
 
 # A push between the first read and GitHub's ready mutation must restore draft.
-printf '%s\ttrue\tOPEN\tmain\tfeat/example\tfalse\n' "$current" > "$PR_FIXTURE"
+printf '%s\ttrue\tOPEN\tmain\tfeat/example\trafagomes/ai-workflow\n' "$current" > "$PR_FIXTURE"
 status=0
 GH_FIXTURE_MODE=advance-on-ready transition ready "$current" > "$sandbox/output" 2>&1 || status=$?
 if [[ $status != 3 || $(cut -f2 "$PR_FIXTURE") != true ]]; then
@@ -64,17 +64,17 @@ if [[ $status != 3 || $(cut -f2 "$PR_FIXTURE") != true ]]; then
     printf 'pr_ready_test: expected a concurrent push to restore draft (exit 3), got %s\n' "$status" >&2
     exit 1
 fi
-printf '%s\tfalse\tOPEN\tmain\tfeat/example\tfalse\n' "$current" > "$PR_FIXTURE"
+printf '%s\tfalse\tOPEN\tmain\tfeat/example\trafagomes/ai-workflow\n' "$current" > "$PR_FIXTURE"
 status=0
 transition check "$old" > "$sandbox/output" 2>&1 || status=$?
 [[ $status == 3 && $(cut -f2 "$PR_FIXTURE") == true ]]
 
-printf '%s\ttrue\tOPEN\trelease\tfeat/example\tfalse\n' "$current" > "$PR_FIXTURE"
+printf '%s\ttrue\tOPEN\trelease\tfeat/example\trafagomes/ai-workflow\n' "$current" > "$PR_FIXTURE"
 status=0
 transition ready "$current" > "$sandbox/output" 2>&1 || status=$?
 [[ $status == 1 && $(cut -f2 "$PR_FIXTURE") == true ]]
 
-printf '%s\ttrue\tOPEN\tmain\tfeat/example\tfalse\n' "$current" > "$PR_FIXTURE"
+printf '%s\ttrue\tOPEN\tmain\tfeat/example\trafagomes/ai-workflow\n' "$current" > "$PR_FIXTURE"
 status=0
 GH_FIXTURE_MODE=unreadable-on-ready transition ready "$current" > "$sandbox/output" 2>&1 || status=$?
 [[ $status == 1 && $(cut -f2 "$PR_FIXTURE") == true ]]

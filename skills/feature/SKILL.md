@@ -48,7 +48,7 @@ Worktree conventions are in your global agent instructions (`~/.claude/CLAUDE.md
 
 5. **Quality checks.** Run the project's lint, typecheck and tests (commands are in the project's agent instructions (`CLAUDE.md` or `AGENTS.md`) or Makefile); report each in one line (command, result) and paste output only for a failure.
 
-   **Runtime acceptance.** For an observable change, replay the decisive spec scenario using the normal entry point and known starting state. Record the steps, expected and observed result, and an artifact link if useful. Run `/wf:verify-design` for Paper-backed work. Report missing prerequisites explicitly. Pass this evidence in the PR test plan when using `--pr`.
+   **Runtime acceptance.** For an observable change, run `/wf:verify <spec or flow>`. Fix and replay confirmed failures. Include the result and any blocker in the PR test plan when using `--pr`. Run `/wf:verify-design` for Paper-backed work and reuse its evidence when it covers the same scenario at the tested revision.
 
    **Feature flag.** If the spec's `**Flag:**` names a flag other than `none` (or its `## Feature Flag` section does), verify the new behavior is gated by it. If the flag does not exist yet, create it, default off, as part of this slice.
 

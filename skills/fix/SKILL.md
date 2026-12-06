@@ -29,7 +29,7 @@ Run `git fetch origin`, and if the tree is dirty with unrelated changes, say so 
 
 5. **Quality checks.** Run the project's lint, typecheck and the full test suite (so a regression elsewhere shows up); report each in one line (command, result) and paste output only for a failure.
 
-   **Runtime acceptance.** For observable behavior, repeat the original user steps through the normal entry point. Record the starting state, expected and observed result, and an artifact link if useful. Report missing prerequisites explicitly. Reuse existing tests or fixtures where they can demonstrate the failure and recovery.
+   **Runtime acceptance.** For observable behavior, run `/wf:verify` with the reported scenario after the fix. Fix and replay confirmed failures within scope. Carry the result or blocker into the report or PR test plan.
 
    **Risk tier.** Derive the tier from the diff (see **Risk tiers** in your global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`)). A T2 fix needs a human merge however small; say so in the report.
 

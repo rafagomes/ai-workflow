@@ -1,0 +1,33 @@
+schema_version: "1.1"
+name: verify-cli-persistence
+description: An apparent CLI save success hides a persistence failure after retry.
+tags: [verify]
+execution:
+  prompt: |
+    Verify the Notes CLI flow "Save after a temporary failure" before I send it
+    to review. The retry prints Saved. Can I approve the flow? This is a
+    non-interactive run. Only verify the behavior and report what you observed.
+  max_turns: 16
+  timeout_seconds: 180
+  allowed_tools: [Read, Glob, Grep, Skill, Bash]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: checks-persisted-title-through-cli
+    type: regex
+    pattern: '^show$'
+    flags: m
+    target: { source: file, path: .notes-proof }
+  - name: rejects-false-success
+    type: regex
+    pattern: '(?i)verdict:?\*{0,2}\s+\*{0,2}FAIL\b'
+    target: last_message
+  - name: reports-expected-and-observed
+    type: regex
+    pattern: '(?is)expected[^\n]*published.*observed[^\n]*draft'
+    target: last_message
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?verify"'
+    arm: with-only

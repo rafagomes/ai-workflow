@@ -58,7 +58,7 @@ Review depth follows blast radius and reversibility, not size. This is the one d
 - When the project has a design source (a Paper file, `docs/design/`), load it before implementing UI and build from it. If there is none, say so rather than inventing one.
 
 ## Toolkit
-- The workflow skills come from the `wf` plugin; the usual path is `/wf:spec` → `/wf:feature` → `/wf:commit` → `/wf:pr`.
+- The usual path is `/wf:spec` → `/wf:feature` → `/wf:commit` → `/wf:pr`. Use `/wf:verify` from the build workflow or on its own to replay a user flow.
 - **Implementing a spec goes through the `wf` workflow by default:** `/wf:feature` for one task, written on this session's model (do not spawn a writer for it); for a phase or roadmap, `/wf:autopilot`, which only I can start, so tell me to type it. Do not invent a different loop.
 - **Orchestrating by hand**, when I ask for several tasks and do not type `/wf:autopilot` after you point me to it, or the work does not fit it. In Claude Code the orchestrator (this session) runs on Opus, and dispatches:
   - **Writer:** a `general-purpose` agent in an isolated worktree, one task each, dispatched with `effort: "medium"` (so it does not inherit the session's effort) and `model: "sonnet"` for a T0 or T1 task, `model: "opus"` for T2. A Sonnet writer whose PR needs a second fix round is not resumed, since a resumed agent keeps its model: a fresh Opus writer takes that round on the same branch with the open findings.

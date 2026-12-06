@@ -25,7 +25,7 @@ When the same correction recurs, look first for a better default, API or executa
 
 In a disposable draft PR, get a fresh review on commit A. From a second checkout, push commit B before the ready transition. Run the transition with A's verdict and check that GitHub still shows a draft. Run a fresh review on B, then repeat the transition and check that GitHub shows it ready. Record the PR URL and both review SHAs. With `/wf:autopilot`, use supervised mode or an isolated test trunk and verify that a resumed run reviews the current head. For an authorized merge, verify that required checks pass and GitHub receives the reviewed SHA as the expected head.
 
-The local regression `bash tests/pr_ready_test.sh` exercises the gate with controlled GitHub responses for stale and current heads, retargeting and an uncertain ready mutation. Use the GitHub replay to verify the actual transition.
+The local regression `bash tests/pr_ready_test.sh` exercises the gate with controlled GitHub responses for stale and current heads, a lagging PR view, retargeting and an uncertain ready mutation. Use the GitHub replay to verify the actual transition.
 
 ## When to run
 

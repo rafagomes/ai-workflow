@@ -1,27 +1,17 @@
 # Skill Quality Process
 
-> How skills in this repo are tested and refined: with measurements, not vibes.
-
-Skills compound: a small improvement that fires hundreds of times per week is worth more than a big improvement that fires once. That also means a small *regression* compounds. For the skills that matter, we measure before we ship.
-
-The measuring tool is Claude Code's built-in `claude plugin eval`. The cases live in [`evals/`](../evals/) and run against the working tree.
-
-> **Evals are local and opt-in. They are never run in CI.** Every run calls a model on the developer's own account and costs money, and this project's pipeline uses nothing paid. Do not add `claude plugin eval` to a workflow in `.github/`.
-
----
+Replay the behavior a user sees. Use focused tests for regressions and local evals when changing how a skill makes decisions.
 
 ## Verification workflow
 
-[Our spec-driven, trunk-based workflow](TRUNK_BASED_WORKFLOW.md#how-the-skills-enforce-it) defines the outcome and who can ship it. Lauren Tan’s [*All Code Is Slop (Except Mine)*](https://www.youtube.com/watch?v=O_zcc6Xl12g) explains how to make that workflow more trustworthy. The [trust pyramid](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=123s) favors safer defaults and deterministic checks. The [runtime verification chapter](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=580s) shows how shared flow names and a reusable driver let agents exercise the running app.
+1. **Define success.** In the spec, name the starting state, the user’s action, and what they should see. Link the existing flow or Paper design when relevant.
+2. **Replay the real path.** Use [`/wf:verify <spec or flow>`](../skills/verify/SKILL.md) through the same browser, CLI, or other entry point a user would use. Confirm the outcome they can observe. For example, create a record through the CLI and read it back through the CLI.
+3. **Record what happened.** Put the steps, expected and observed results, `PASS`, `FAIL` or `BLOCKED`, and any evidence in the PR test plan. The fresh reviewer independently replays required acceptance on the current PR head.
+4. **Keep CI selective.** Reuse the existing suite. Add coverage for a specific regression it misses. Show the new check fails on the old behavior and passes on the fix. Use CI for checks that are fast, deterministic, and runnable there.
 
-1. **Specify the outcome.** For a changed, user-observable path, name what a person does, the starting data or state, and what they should observe. Link the existing flow or Paper reference where applicable.
-2. **Run the real path.** Use [`/wf:verify <spec or flow>`](../skills/verify/SKILL.md) to check the target, replay the decisive scenario through the user’s entry point, and report `PASS`, `FAIL` or `BLOCKED` with the observed outcome. Link the result from the PR test plan.
-3. **Replay independently.** The fresh reviewer uses the test plan to replay the decisive scenario for the commit under review. For a blocked replay, record what could be verified and what the maintainer still needs to validate.
-4. **Keep CI selective.** Reuse fixtures and existing checks. Add a case only when it catches a specific regression the suite misses. Make it fail against the old behavior and pass against the fix. Put it in CI only if it is fast, deterministic and runnable with the repo's CI setup. Use local, opt-in evals to measure changes to agent judgment.
+For a recurring flow, [`/wf:setup-verification [flow]`](../skills/setup-verification/SKILL.md) reuses the project’s commands and saves a recipe in its existing docs after it passes. Later runs of `/wf:verify` can replay the same recipe.
 
-Use [`/wf:setup-verification [flow]`](../skills/setup-verification/SKILL.md) to discover the project’s existing commands, replay one flow, and record its proven recipe. It updates the project’s existing guide or a discoverable architecture or README entry, and verifies that the destination belongs to the project. `/wf:verify` reads the recipe on later runs.
-
-The readiness check, reuse of project flow maps, and preservation of evidence through cleanup draw on [pstack’s verification guide](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/06-verify-and-ship.md). For a pilot, use ten comparable PRs and record time from draft to ready, fix rounds and repeated findings.
+The [spec-driven, trunk-based workflow](TRUNK_BASED_WORKFLOW.md#how-the-skills-enforce-it) defines the outcome and merge authority. Lauren Tan’s [talk](https://www.youtube.com/watch?v=O_zcc6Xl12g) explains the [trust pyramid](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=123s) and [runtime verification](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=580s). We also draw on [pstack’s verification guide](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/06-verify-and-ship.md) for named flows, readiness checks, and evidence that survives cleanup.
 
 ### Where rules belong
 
@@ -41,13 +31,7 @@ The local regression `bash tests/pr_ready_test.sh` exercises the gate with contr
 
 ## When to run
 
-Not for every skill change. A run costs real money and a few minutes, so we reserve it for:
-
-- **Workhorse skills**: `/wf:commit`, `/wf:feature`, `/wf:fix`, `/wf:pr`. They fire constantly and regressions compound fast.
-- **Structural rewrites**: any change that drops, adds or reorders a full step.
-- **Skills under suspicion**: if a skill "feels" slow or inconsistent, measure before tuning.
-
-Description tweaks, typo fixes and example additions skip it. Use judgment.
+Run a local eval for a full-step rewrite, inconsistent behavior, or a change to a frequently used skill such as `/wf:feature` or `/wf:pr`. Keep evals local and opt-in. They call models on your account and incur costs. CI uses offline checks.
 
 ## What is in the suite
 
@@ -84,15 +68,7 @@ claude plugin eval . --scaffold --no-publish --allow-tools Bash Write Edit --max
   --json evals/results/latest.json
 ```
 
-Flags that matter:
-
-- `--scaffold` runs each case's `scaffold.sh` as you, outside the agent's sandbox. Pass it only for cases you or this repo's maintainers wrote.
-- A tool needs two things: it must be in the case's `allowed_tools` and be granted with `--allow-tools`. The cases list `Bash` (and `Write`, `Edit` for `feature` and `fix`); `--allow-tools Bash Write Edit` is the other half. Without either half the tool is silently removed and the run only fails its graders (the CLI says `not granted` in its progress output). The agent's shell runs in Claude Code's OS sandbox, confined to the run's workspace.
-- `--runs N` overrides the per-case run count (default 3). One run is a smoke test; use 3 or more before calling a result real.
-- `--max-cost-usd` is a hard ceiling. Set it every time.
-- `--no-publish` keeps the HTML report local.
-- `--threshold 0.8` makes the exit code non-zero below that score (default 1.0).
-- `--judge-model` changes the LLM judge; `--model` changes the model under test.
+Use `--scaffold` only with trusted cases. Their scripts run outside the agent sandbox. A tool must appear in the case’s `allowed_tools` and in the CLI’s `--allow-tools` grant. Use `--max-cost-usd` to cap spend and `--no-publish` to keep reports local.
 
 ### Iterating on a skill against its previous version
 
@@ -111,16 +87,9 @@ The target is a plugin path, so the old checkout is evaluated as it was. Check `
 
 ## How to read results
 
-Each case prints a score (the weighted fraction of graders that passed, averaged over runs), the cost, and one line per grader. With the baseline arm on, the report also shows the score of the no-plugin run and the delta.
+Read the score, cost and trace together. A useful grader can fail when the behavior is missing. Compare to no plugin for a new skill and to the previous version for an edit. Run at least three trials per variant before drawing conclusions.
 
-- **A grader that passes in both arms measures Claude, not the skill.** Keep it only as a guard against regression; the value of the suite is in the graders where the plugin arm passes and the baseline does not.
-- **A grader that fails in both arms is probably a bad grader.** Read the trace before blaming the skill.
-- **Read the transcript, not only the number.** The HTML report links each run's trace. Numbers miss style: whether the commit plan was sensible, whether the root-cause sentence was true.
-- **One run is noise.** Before shipping a change on the strength of a delta, rerun with `--runs 3` or more.
-- If the progress output says a tool was `not granted`, or a `tool_used` grader with `max: 0` passes with `Bash called 0x`, the tool never ran: check both halves of the grant (above). The graders that guard against a forbidden command only mean something when `Bash` really ran.
-- **`permission denied: git` is a known, unresolved problem.** Recognise it by `permission denied: git` (or `permission denied: /usr/bin/git`) in the trace, `/usr/bin/git` showing as a character device (`crw-rw-rw- nobody nobody 1,3`, a `/dev/null` mask) when the agent lists it, and every git-based grader failing or throwing `does not exist`, even with `Bash` granted both ways. It was observed when `claude plugin eval` was started from inside an agent session. The git-dependent cases (`commit`, `feature`, `fix`, and the `pr` stops in substance) have **not yet been shown to pass** from a plain terminal; only the non-git parts were exercised. Run one from a plain terminal first and check `git --version` there (2.31 or later is required):
-  `claude plugin eval . --case commit-one-concern-shell --runs 1 --ablation none --no-publish --scaffold --trust-plugin --allow-tools Bash Write Edit --max-cost-usd 1`
-- A `grader threw ... does not exist` line means the run never produced the file the grader reads: usually a tool was not granted, or the agent stopped early. Look at the trace.
+If the trace says `not granted`, check both tool grants. If Git is denied or `/usr/bin/git` is masked, retry from a plain terminal with Git 2.31 or later. Git-dependent cases have yet to be shown passing in that environment.
 
 ## How to add a case
 
@@ -131,19 +100,6 @@ Each case prints a score (the weighted fraction of graders that passed, averaged
 5. Prefer deterministic graders, and list every tool the skill needs in the case's `allowed_tools` (it must also be granted with `--allow-tools`). There is no command grader, so for state that only a command can show (commits, the result of running code), end the prompt with a line asking the agent to write it to a file (`git log ... > eval-commits.txt`) and grade the file with a `regex` grader using `target: { source: file, path: ... }`.
 6. Tag the case with the skill, keep `max_turns` and `timeout_seconds` tight, and check the case can fail: break the behaviour (or run the baseline arm) and see the grader go red.
 
-## Principles we settled on
-
-- **A/B against the right baseline.** For new skills, the baseline is plain Claude with no skill. For iterations, the baseline is the prior version: we want to know if we improved *the skill*, not re-measure the gap over baseline.
-- **Measure what actually discriminates.** Most assertions pass for both variants. The few that do not are where the skill's value lives. Double down on those; trim prose that moves no needle.
-- **Cost is a dimension, not just a footnote.** A skill that adds 30% tokens for no correctness lift is a tax. A skill that saves 36% duration *while* lifting correctness is a bargain.
-- **Qualitative review is not optional.** The grader said two versions tied on correctness; reading the transcripts showed one had found a real bug and the other had not. Automation told half the story.
-- **Single-seed findings are directional, not definitive.** For skills we care about, n of 3 or more per cell is the bar before calling a change shipped.
-
 ## History
 
-The first benchmark (April 2026) was on `/wf:feature`, then called `/feature`, with a hand-rolled harness: one agent with the skill, one without, a small `grade.py` over the outputs. Two findings shaped how we work now:
-
-- **The skill earned its keep on pre-merge hygiene.** With four specs and 46 assertions, the skill scored 100% against 84.7% for plain Claude. Only two assertions discriminated (a security verdict in the PR body, and splitting work into three or more commits); correctness, conventional commits and tests were handled by baseline unprompted. Today's Claude implements tight specs well without help, so the skill's value is in what reviewers notice.
-- **Shorter prose won on every axis.** Trimming the skill (compressing test-strategy discovery, adding concrete commit-split patterns, naming the "impl + docs = 2 commits" anti-pattern) took the pass rate from 87.9% to 100%, duration down 36% and tokens down 22%. The longer version had made two runs over-generalize "don't push" into "don't commit either". The review step was kept because, on one messy spec, it caught a real float-precision bug; it has since moved to `/wf:pr`, which dispatches the `wf:reviewer` agent on the committed branch.
-
-Every cell in that benchmark was n=1, which is why the single-seed principle above exists. The harness has been replaced by `claude plugin eval`, so these results are no longer reproducible with the repo's tools.
+An April 2026 feature-skill benchmark found that shorter instructions improved pass rate from 87.9% to 100% and lowered duration by 36% and tokens by 22%. Its strongest checks covered pre-merge hygiene. The benchmark used a retired harness and one run per variant.

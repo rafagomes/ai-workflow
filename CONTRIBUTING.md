@@ -86,7 +86,7 @@ Each commit should leave the toolkit in a working state. Split unrelated changes
 1. Keep PRs focused — one concern per PR
 2. Write a clear description of what changed and why
 3. Link to any related issues
-4. Fill in the PR template, including its `## Risk` section: **T0** (prose typo, changelog entry or version bump only; review skipped), **T1** (an ordinary change) or **T2** (CI/CD, installer or anything that runs automatically, permissions or secrets, a public contract, anything hard to reverse; a maintainer merges it). Text that instructs an agent (a skill, the agent, a `CLAUDE.md`) is never T0. See [Risk-tiered review](docs/TRUNK_BASED_WORKFLOW.md#risk-tiered-review)
+4. Fill in the PR template and choose a [risk tier](docs/TRUNK_BASED_WORKFLOW.md#risk-tiered-review). Review changes to agent instructions.
 5. Run the [CI checks](#ci) locally before pushing.
 6. For observable behavior, put the replay steps, expected and observed outcome, and any artifact or blocker in the test plan. Use `/wf:verify` for the replay.
 

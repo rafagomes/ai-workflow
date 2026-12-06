@@ -89,7 +89,7 @@ The target is a plugin path, so the old checkout is evaluated as it was. Check `
 
 Read the score, cost and trace together. A useful grader can fail when the behavior is missing. Compare to no plugin for a new skill and to the previous version for an edit. Run at least three trials per variant before drawing conclusions.
 
-If the trace says `not granted`, check both tool grants. If Git is denied or `/usr/bin/git` is masked, retry from a plain terminal with Git 2.31 or later. Git-dependent cases have yet to be shown passing in that environment.
+If the trace says `not granted`, check both tool grants. Before accepting a passing `max: 0` Bash grader, use the trace to confirm Bash actually exercised the scenario’s preconditions. If Git is denied or `/usr/bin/git` is masked, retry from a plain terminal with Git 2.31 or later. Git-dependent cases have yet to be shown passing in that environment.
 
 ## How to add a case
 

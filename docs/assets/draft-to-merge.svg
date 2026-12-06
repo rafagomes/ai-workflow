@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="158" viewBox="0 0 640 158" role="img" aria-labelledby="title description">
+  <title id="title">From draft to merge</title>
+  <desc id="description">Open a draft. A fresh reviewer checks the current PR head and replays required acceptance. Fix findings or keep the draft when blocked. Mark ready when the gates pass, then merge when authorized.</desc>
+  <rect x="1" y="1" width="638" height="156" rx="18" fill="#142538" stroke="#45617e" stroke-width="2"/>
+  <path d="M83 46h474M155 40l6 6-6 6m154-12 6 6-6 6m154-12 6 6-6 6" fill="none" stroke="#81b7fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="83" cy="46" r="12" fill="#172e47" stroke="#9dcaff" stroke-width="2"/>
+  <circle cx="237" cy="46" r="12" fill="#172e47" stroke="#9dcaff" stroke-width="2"/>
+  <circle cx="391" cy="46" r="12" fill="#123e38" stroke="#80e0c1" stroke-width="2"/>
+  <circle cx="557" cy="46" r="12" fill="#123e38" stroke="#80e0c1" stroke-width="2"/>
+  <g fill="#edf5ff" font-family="system-ui, sans-serif" font-size="22" font-weight="650" text-anchor="middle">
+    <text x="83" y="88">Draft</text>
+    <text x="237" y="88">Review</text>
+    <text x="391" y="88">Ready</text>
+    <text x="557" y="88">Merge</text>
+  </g>
+  <path d="M237 96v11" fill="none" stroke="#e6b96e" stroke-width="1.5"/>
+  <rect x="143" y="107" width="188" height="32" rx="9" fill="#302e2b" stroke="#a88654"/>
+  <text x="237" y="129" fill="#ffe0a7" font-family="system-ui, sans-serif" font-size="16" font-weight="600" text-anchor="middle">Fix or stay in draft</text>
+</svg>

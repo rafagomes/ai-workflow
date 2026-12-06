@@ -37,7 +37,7 @@ Only for T0: "Review: skipped — <reason>". -->
 
 ## Checklist
 
-- [ ] CI is green (`validate`, `shellcheck`, `installer`, `links`, `hooks`, `codex`)
+- [ ] CI is green
 - [ ] `claude plugin validate .` passes
 - [ ] Docs updated per the table in `CLAUDE.md` (README, CHANGELOG `[Unreleased]`, and so on)
 - [ ] Skill or agent change: tried in a session with `claude --plugin-dir .`

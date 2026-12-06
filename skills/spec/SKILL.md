@@ -128,8 +128,7 @@ Omit template sections that do not apply. Single spec or sub-spec:
 ## Verification Criteria
 Verification command: [existing command that runs the applicable checks]
 
-### Runtime Acceptance (when behavior is observable through the product)
-- [ ] [named flow]: from [starting data/state], use [normal CLI, API or UI entry point and actions] → [observable result]. Reference an existing scenario, seed command or Paper artboard when available.
+Runtime acceptance, when applicable: [named flow, starting state, normal CLI/API/UI actions] → [observable result]. Reference an existing scenario, seed command or Paper artboard when available.
 
 ### Unit Tests
 - [ ] [function/module]: [input] → [expected output]

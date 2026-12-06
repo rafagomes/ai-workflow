@@ -69,7 +69,7 @@ main  ────●────●────●────●────�
 **Core moves:**
 - `main` is always deployable. Broken main = stop-the-line incident.
 - Features ship as multiple small slices, not one big branch. If a slice isn't user-ready, merge it behind a feature flag.
-- CI runs on every PR, full suite, with quality gates (lint, typecheck, tests, security review).
+- CI runs the project’s required checks on each PR. Fresh review independently checks the required acceptance scenario, with a separate security pass when the diff warrants one.
 - After merge, branch is deleted. There is no "keep it around in case."
 
 **Why it fits AI:**
@@ -108,7 +108,7 @@ Review depth scales with **blast radius** and **reversibility**, not with line c
 |------|------|--------|
 | **T0** | Typo, spelling or formatting in prose, a changelog entry, a version bump. Never text that instructs an agent. | Skipped |
 | **T1** | An ordinary change. | One fresh-context `wf:reviewer` (`wf-reviewer` in Codex) pass |
-| **T2** | Touches a security trigger (trust boundary, auth, crypto, input parsing, secrets, permissions, dependencies, anything that runs automatically), a data migration or schema change, CI/CD, deploy or infra config, a public API or contract, a shared core module, or anything hard to reverse. | Reviewer, plus `/security-review` where a security trigger applies, plus **a human merges** |
+| **T2** | Touches a security trigger (trust boundary, auth, crypto, input parsing, secrets, permissions, dependencies, anything that runs automatically), a data migration or schema change, CI/CD, deploy or infra config, a public API or contract, a shared core module, or anything hard to reverse. | Reviewer, plus `/security-review` where a security trigger applies, plus **a human merge by default** |
 
 Highest matching tier wins; when unsure, the higher one. The tier is declared in the spec or roadmap task (`**Risk:**`), re-derived from the diff by `/wf:feature` and `/wf:fix`, written into the PR body's `## Risk` section, and assessed independently by the reviewer (its `RISK:` line). The dispatcher takes the higher of the two and corrects the PR body; an understated tier is not a finding and costs no fix cycle.
 
@@ -118,7 +118,7 @@ Highest matching tier wins; when unsure, the higher one. The tier is declared in
 
 ## How the skills enforce it
 
-`/wf:spec` describes the user-visible outcome. `/wf:feature` and `/wf:fix` use `/wf:verify` for the decisive scenario and record its result in the PR test plan. The fresh reviewer independently replays it at the reviewed SHA. `/wf:setup-verification` records a proven project recipe for future runs. `/wf:pr` checks the PR scope and reviewed SHA before and after marking it ready, and `/wf:autopilot` waits for CI and pins any authorized merge to that SHA. If GitHub policy cannot enforce the authorized merge target, Autopilot uses supervised mode. See the [verification workflow](SKILL_QUALITY.md#verification-workflow) for the acceptance replay and the [rule placement guide](SKILL_QUALITY.md#where-rules-belong) for recurring mistakes.
+`/wf:spec` describes the user-visible outcome. `/wf:feature` and `/wf:fix` use `/wf:verify` for the decisive scenario and record its result in the PR test plan. The fresh reviewer independently replays it at the reviewed SHA. `/wf:setup-verification` records a proven project recipe for future runs. `/wf:pr` checks the PR scope, head and source ref before and after marking it ready. `/wf:autopilot` waits for CI and pins any authorized merge to the reviewed SHA. If GitHub policy cannot enforce the authorized merge target, Autopilot uses supervised mode. See the [verification workflow](SKILL_QUALITY.md#verification-workflow) for the acceptance replay and the [rule placement guide](SKILL_QUALITY.md#where-rules-belong) for recurring mistakes.
 
 This toolkit is wired so the trunk-based rules are defaults, not discipline:
 
@@ -127,12 +127,29 @@ This toolkit is wired so the trunk-based rules are defaults, not discipline:
 | **`/wf:spec`** | If the feature is estimated at over ~1,000 source lines and is more than one concern, produces N sub-specs under `docs/specs/<feature>/NNN_<slice>.md` with an index. Each sub-spec has a `## Feature Flag` section. Records a risk tier per spec and slice. |
 | **`/wf:feature`** | Requires a typed branch (`feat/<slug>`). Runs a slice-size gate (`git diff --numstat`, added source lines and changed files) — stops and asks when the change is past ~1,000 lines or ~40 files and more than one concern. Checks the risk tier against the diff. Verifies the feature flag wiring from the spec. Implements sliced specs one slice at a time. |
 | **`/wf:fix`** | Requires `fix/<slug>`. Same slice-size gate and tier check. |
+| **`/wf:setup-verification` and `/wf:verify`** | Record a recipe only after it passes, then replay the named flow through its normal entry point and retain the observed result. |
 | **`/wf:commit`** | One concern per commit. Each commit leaves the tree green. |
 | **`/wf:pr`** | Validates the branch name against the convention. Warns when the diff is past ~1,000 source lines or ~40 files and more than one concern. Requires a `## Risk` section and passes the tier to the reviewer; a T2 PR is reported as needing a human merge. Prints the post-merge cleanup command (branch delete + worktree remove). |
 | **`/wf:roadmap`** | "One task = one PR." Phases are independently mergeable units. |
-| **`/wf:autopilot`** | Executes phases via worktrees — natural fit for parallel, short-lived branches. Merges T0 and T1 PRs; parks T2 PRs for a human merge. |
+| **`/wf:autopilot`** | Executes phases via worktrees — natural fit for parallel, short-lived branches. Merges eligible PRs when authorized and GitHub can enforce the target. A supervised run, a required merge queue, or T2 work without explicit authorization goes to a human merge. |
 
-Nothing is configured in `git` itself. The rules live in docs + skill gates + (optionally) GitHub branch protection. Portable, reversible, visible.
+### From draft to merge
+
+```mermaid
+flowchart TD
+    DRAFT["Draft with test plan"] --> REVIEW["Fresh review, required replay,<br/>and security review when applicable"]
+    REVIEW -->|Findings within budget| FIX["Fix and review again"]
+    REVIEW -->|Blocked or budget exhausted| HOLD["Keep draft and report why"]
+    REVIEW -->|Gates clear| HEAD{"Scope, head, and source ref<br/>match the review?"}
+    HEAD -->|New head| AGAIN["Recheck and review the new head"]
+    HEAD -->|Unverifiable| HOLD
+    HEAD -->|Match| READY["Ready for review"]
+    READY -->|Manual or supervised| HUMAN["Maintainer merges"]
+    READY -->|Eligible and authorized Autopilot| CI["Wait for CI on the reviewed head"]
+    CI -->|Pass and exact head| MERGE["Merge with expected head SHA"]
+```
+
+A second head change during the readiness retry leaves the PR in draft. During Autopilot’s CI wait, a changed head returns the PR to draft for review. Confirmed CI failures use the fix budget, and inconclusive checks park the merge. Autopilot requires a repository-enforced merge target and parks deferred merge-queue work for a maintainer. The diagram shows the default review path. `/wf:pr --draft` keeps the PR in draft after review, and the prose-only `--no-review` exception is documented in [the PR skill](../skills/pr/SKILL.md).
 
 ---
 
@@ -150,12 +167,14 @@ if ! git check-ignore -q .claude/worktrees/x; then
   f=${f/#\~/$HOME}; mkdir -p "$(dirname "$f")" && echo '.claude/worktrees/' >> "$f"
   git check-ignore -q .claude/worktrees/x || echo "warning: .claude/worktrees/ still not ignored (check $f)" >&2
 fi
-git worktree add -b feat/user-avatar-upload .claude/worktrees/avatar main
+git fetch origin
+git worktree add -b feat/user-avatar-upload .claude/worktrees/avatar origin/main
 cd .claude/worktrees/avatar
 
 # 3. Implement, then ship
-/wf:feature docs/specs/user-avatar-upload.md
-# review the diff, then:
+/wf:feature user-avatar-upload
+# Feature runs the applicable checks and records runtime evidence.
+# Review the diff, then:
 /wf:commit
 /wf:pr
 
@@ -174,17 +193,18 @@ git push origin --delete feat/user-avatar-upload
 /wf:spec oauth-integration
 
 # Produces:
-# docs/specs/oauth-integration/README.md       (index)
-# docs/specs/oauth-integration/001_provider-config.md
-# docs/specs/oauth-integration/002_callback-handler.md
-# docs/specs/oauth-integration/003_session-wiring.md
-# docs/specs/oauth-integration/004_ui-login-button.md
+# docs/specs/002_oauth-integration/README.md       (index)
+# docs/specs/002_oauth-integration/001_provider-config.md
+# docs/specs/002_oauth-integration/002_callback-handler.md
+# docs/specs/002_oauth-integration/003_session-wiring.md
+# docs/specs/002_oauth-integration/004_ui-login-button.md
 # Each sub-spec names the feature flag: `oauth_enabled` (default off)
 
 # 2. Implement each slice in its own branch, back to back
-git worktree add -b feat/oauth-provider-config .claude/worktrees/oauth-1 main
+git fetch origin
+git worktree add -b feat/oauth-integration-provider-config .claude/worktrees/oauth-1 origin/main
 cd .claude/worktrees/oauth-1
-/wf:feature docs/specs/oauth-integration/001_provider-config.md
+/wf:feature docs/specs/002_oauth-integration/001_provider-config.md
 # review the diff, then `/wf:commit` + `/wf:pr`
 # after merge: cd back, `git worktree remove .claude/worktrees/oauth-1`, delete the branch
 # repeat for 002, 003, 004
@@ -236,12 +256,12 @@ A: No one commits to main. Trunk-based = PRs to main. The trunk is protected by 
 **Q: What about GitHub branch protection — is it required?**
 A: Recommended. This repo's own minimum, which is a sensible default for any project:
 - Require a pull request before merging to `main`
-- Require the CI status checks to pass (here: `validate`, `shellcheck`, `installer`, `links`)
+- Require the CI status checks to pass (here: `validate`, `shellcheck`, `installer`, `hooks`, `codex`, `links`)
 - Require linear history (no merge commits: squash or rebase)
 - Auto-delete merged branches
 - No required approvals when there is a single maintainer: the fresh-context reviewer and CI are the gate, and you merge. A team adds required approvals (and dismissal of stale ones on new commits) on top.
 
-Nothing in this toolkit *requires* it; the rules work on discipline alone. But protection rules turn discipline into defaults.
+Manual delivery uses these settings to enforce repository policy. Autonomous delivery also requires a repository-side policy that confines the merge identity to the authorized target.
 
 ---
 

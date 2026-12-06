@@ -1,8 +1,8 @@
 <h1 align="center">AI Workflow</h1>
 
 <p align="center">
-  <strong>A spec-driven, trunk-based delivery workflow for <a href="https://docs.anthropic.com/en/docs/claude-code">Claude Code</a>.</strong><br/>
-  You decide <em>what</em> to build. Agents build it from the spec. A separate agent reviews it. You merge.
+  <strong>A spec-driven, trunk-based delivery workflow for <a href="https://docs.anthropic.com/en/docs/claude-code">Claude Code</a> and <a href="#use-with-codex">Codex</a>.</strong><br/>
+  Agents build from the spec, exercise the real user path, and hand off evidence to a fresh reviewer. You control merges.
 </p>
 
 <p align="center">
@@ -37,12 +37,12 @@ Then, in any project:
 
 ```
 /wf:spec rate-limiting                           # write the spec, with verification criteria
-/wf:feature rate-limiting                        # implement it, with tests
+/wf:feature rate-limiting                        # implement it, test it, and replay the user flow
 /wf:commit                                       # logical conventional commits
 /wf:pr                                           # draft PR → independent review → ready
 ```
 
-That is the whole loop. Everything else in this README is detail.
+For flows you replay often, run `/wf:setup-verification <flow>` once to record a proven recipe. Run `/wf:verify <flow>` to replay it on its own.
 
 <sub>Inside a session the same install is `/plugin marketplace add rafagomes/ai-workflow` and `/plugin install wf@ai-workflow`. Update with `claude plugin update wf@ai-workflow`; remove with `claude plugin uninstall wf@ai-workflow`.</sub>
 
@@ -77,50 +77,34 @@ A plugin cannot carry a global instructions file or custom agents, so for those 
 What differs from Claude Code:
 
 - `/wf:autopilot` needs Claude Code (worktree-isolated writers, resuming agents, scheduled resumes). In Codex run `$feature` per task instead.
-- Codex has no `AskUserQuestion`, worktree isolation or `SendMessage`, and Codex custom agents are not shipped by plugins, which is why the reviewer needs `./install.sh --codex`.
-- `/wf:autopilot` is the only Claude Code-only skill. The others fall back to asking their questions in chat where Codex has no `AskUserQuestion`, read `AGENTS.md` as well as `CLAUDE.md`, and dispatch the `wf-reviewer` agent.
+- On Codex, use `$setup-verification <flow>` and `$verify <flow>`. Workflow skills can ask questions in chat and use the installed `wf-reviewer` when a fresh review is required.
 
 ## What you get
 
 | Piece | What it means |
 |---|---|
 | **17 skills** | One per step, from the first product interview to the merged pull request. All namespaced `/wf:<name>`. |
-| **A reviewer agent** | Read-only and fresh-context. It runs the project's checks itself and returns `PASS` or `FIX_REQUIRED`, plus the risk tier it assesses from the diff. Every behaviour-changing PR goes through it before it is marked ready. |
+| **A reviewer agent** | Read-only and fresh-context. It runs the project's checks and independently replays required acceptance on the reviewed commit. It returns a verdict, acceptance result and risk tier. Every behaviour-changing PR goes through it before it is marked ready. |
 | **Guardrail hooks** | A `PreToolUse` hook on Bash blocks `--no-verify`, force-pushing or deleting the trunk, and `gh pr review --approve`, so those rules hold even when an agent forgets them. It reads the command as raw text, so quoting cannot hide a command, and any text that literally contains one is blocked too (a commit or PR body, an `echo`): use `git commit -F <file>` or `gh pr create --body-file <file>`, or `WF_GUARD=off` in the settings `env` for a deliberate session. It fails open when `jq` and `python3` are missing. |
 | **Trunk-based by construction** | Short-lived branches, one PR per concern; review depth follows risk (T0, T1, T2), not size. Past ~1,000 added source lines or ~40 files is the prompt to check it is still one concern. [Why and how →](docs/TRUNK_BASED_WORKFLOW.md) |
-| **Writer / reviewer separation** | The session that wrote the code never reviews it, and merging stays your decision unless you run `/wf:autopilot`, and even then a T2 (high-risk) PR waits for you. |
+| **Writer / reviewer separation** | The session that wrote the code never reviews it, and you control merge authorization. Autopilot requires passing CI, a repository-enforced target, and explicit T2 authorization for high-risk work. |
 | **Optional global conventions** | A `CLAUDE.md` applied to every project: verification, commit style, the trunk rules, review before merge. |
 
 ## How it works
 
-Documents flow downstream. Each skill reads what the previous ones wrote, so agents implement with full context instead of guessing.
+The spec defines the outcome. The writer tests the change and exercises the affected flow. A fresh reviewer checks the committed revision before the PR becomes ready.
 
 ```mermaid
-flowchart LR
-    subgraph Plan
-        direction TB
-        PRD["/wf:prd<br/>what and why"] --> ARCH["/wf:architecture<br/>system + engineering"]
-        ARCH --> ROAD
-        ARCH -.-> TM["/wf:threat-model<br/>when there are trust boundaries"]
-        TM -.-> ROAD["/wf:roadmap<br/>phases and tasks"]
-        ROAD --> SPEC["/wf:spec<br/>one concern per PR"]
-        SPEC --> ISS["/wf:issues<br/>milestones + issues"]
-        ROAD -.-> ISS
-    end
-    subgraph Build
-        direction TB
-        FEAT["/wf:feature<br/>one slice, with tests"]
-        AUTO["/wf:autopilot<br/>a whole phase, end to end"]
-    end
-    subgraph Ship
-        direction TB
-        COMMIT["/wf:commit"] --> PR["/wf:pr<br/>draft → review → ready"]
-        PR --> MERGE(["you merge"])
-    end
-    Plan --> Build
-    FEAT --> COMMIT
-    AUTO -. "reviews and merges on its own" .-> MERGE
+flowchart TD
+    SPEC["Spec or bug report"] --> BUILD["Implement and test<br/>/wf:feature or /wf:fix"]
+    SETUP["Save a proven recipe<br/>/wf:setup-verification"] -.-> VERIFY["Replay when applicable<br/>/wf:verify"]
+    BUILD --> VERIFY
+    VERIFY --> DRAFT["Commit and open a draft<br/>/wf:commit → /wf:pr"]
+    DRAFT --> REVIEW["Fresh review and required replay<br/>at the current PR head"]
+    REVIEW -->|Gates clear| READY["Ready for review"]
 ```
+
+[See the PR review and merge decisions](docs/TRUNK_BASED_WORKFLOW.md#from-draft-to-merge), including the conditions for an authorized Autopilot merge.
 
 `/wf:fix` works at any time, without a spec. `/wf:adr` records a decision whenever one is made. `/wf:design` and `/wf:verify-design` slot in before and during UI work.
 
@@ -128,10 +112,10 @@ flowchart LR
 
 `/wf:pr` does not hand you an unreviewed pull request:
 
-1. Shows you the title and body, then pushes the branch and opens the PR as a **draft**.
-2. Dispatches the `wf:reviewer` agent, which has never seen the code. It checks spec compliance, correctness, security at boundaries, test quality and convention drift, runs the project's checks itself, and assesses the PR's risk tier (T0, T1 or T2; the PR body's `## Risk` section declares it).
+1. Validates and pushes the branch. When invoked directly, previews the title and body before opening the PR as a **draft**.
+2. Dispatches the `wf:reviewer` agent, which has never seen the code. It checks spec compliance, correctness, security at boundaries, test quality and convention drift, runs the project's checks, independently replays required acceptance, and assesses the PR's risk tier (T0, T1 or T2; the PR body's `## Risk` section declares it).
 3. Fixes `HIGH` and `MED` findings, and only those, then asks for a re-review — at most two cycles. The re-review is narrow: it reads the fix commits; what they broke blocks as usual, and a defect that was already there blocks only when `HIGH`.
-4. Marks the PR **ready** on `PASS`; `LOW` nits are listed, never fixed in a fix cycle, and never block. A security-sensitive diff gets the built-in `/security-review` first, and its `HIGH` and `MED` findings block the same way, within the same two cycles. If the loop does not converge, the PR stays a draft and you get the findings. A T2 PR (security triggers, migrations, CI/CD and infra, public contracts, shared core modules, anything hard to reverse) is reported as "T2: a human merges": no blanket merge authorization covers it. [Risk-tiered review →](docs/TRUNK_BASED_WORKFLOW.md#risk-tiered-review)
+4. Marks the PR **ready** when the verdict, required acceptance and any applicable security review clear the current PR scope, head and source ref. A blocked replay or exhausted fix budget keeps the PR in draft. A changed head requires a fresh review. `LOW` findings are listed for the maintainer. T2 PRs default to a human merge. [Risk-tiered review →](docs/TRUNK_BASED_WORKFLOW.md#risk-tiered-review)
 
 ## Skills
 
@@ -187,6 +171,7 @@ Not every change needs every step.
 | A new project | `/wf:new-project` → `/wf:prd` → `/wf:architecture` → `/wf:threat-model` → `/wf:roadmap` → `/wf:spec` per task |
 | An inherited codebase with no docs | `/wf:architecture` first — it explores the code and asks you to confirm what it found — then `/wf:threat-model` if needed, then specs as you go |
 | A planned phase to deliver unattended | `/wf:autopilot --phase <NNN>` (add `--supervised` to keep the merge) |
+| A user flow you verify regularly | `/wf:setup-verification <flow>` once, then `/wf:verify <flow>` whenever you need fresh evidence |
 | A decision worth remembering | `/wf:adr` |
 
 ## Optional: global conventions
@@ -315,7 +300,7 @@ Edit the sources in this repo, never the installed copies. To try a change befor
 claude --plugin-dir /path/to/ai-workflow
 ```
 
-`claude plugin validate .` checks the manifests and every skill and agent definition. CI runs it alongside shellcheck, the installer test and the link check; [CONTRIBUTING](CONTRIBUTING.md#ci) lists the commands to run them locally. `dotfiles/CLAUDE.md` is symlinked, so edits to it apply immediately.
+`claude plugin validate .` checks the manifests and every skill and agent definition. [CONTRIBUTING](CONTRIBUTING.md#ci) lists all six CI jobs and the commands to run them locally. `dotfiles/CLAUDE.md` is symlinked, so edits to it apply immediately.
 
 </details>
 

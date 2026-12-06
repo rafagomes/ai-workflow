@@ -52,7 +52,7 @@ Skills and agents are discovered from `skills/` and `agents/`; nothing needs reg
 | Job | What it checks | Run locally |
 |-----|----------------|-------------|
 | `validate` | The plugin and marketplace manifests | `claude plugin validate .` (warnings about the missing `version` and icon are expected) |
-| `shellcheck` | Every tracked `*.sh` | `shellcheck install.sh uninstall.sh tests/*.sh` |
+| `shellcheck` | Every tracked `*.sh` | `git ls-files -z '*.sh' \| xargs -0 shellcheck` |
 | `installer` | `install.sh` and `uninstall.sh`, against a throwaway `HOME` and `CLAUDE_DIR` | `bash tests/install_test.sh` |
 | `hooks` | The guardrail hook (`hooks/guard.sh`) against JSON fixtures | `bash tests/hooks_test.sh` |
 | `codex` | The Codex manifest, marketplace, every `SKILL.md` frontmatter and every `agents/openai.yaml` (offline, standard library only) | `python3 -I tests/check_codex.py` |
@@ -87,7 +87,8 @@ Each commit should leave the toolkit in a working state. Split unrelated changes
 2. Write a clear description of what changed and why
 3. Link to any related issues
 4. Fill in the PR template, including its `## Risk` section: **T0** (prose typo, changelog entry or version bump only; review skipped), **T1** (an ordinary change) or **T2** (CI/CD, installer or anything that runs automatically, permissions or secrets, a public contract, anything hard to reverse; a maintainer merges it). Text that instructs an agent (a skill, the agent, a `CLAUDE.md`) is never T0. See [Risk-tiered review](docs/TRUNK_BASED_WORKFLOW.md#risk-tiered-review)
-5. Run the [CI checks](#ci) locally: `claude plugin validate .`, `shellcheck` on any shell script you touched, `bash tests/install_test.sh` if you touched `install.sh` or `uninstall.sh`, `python3 -I tests/check_codex.py` if you touched a manifest, a skill's frontmatter or an `openai.yaml`, and `python3 -I tests/check_links.py` if you touched Markdown
+5. Run the [CI checks](#ci) locally before pushing.
+6. For observable behavior, put the replay steps, expected and observed outcome, and any artifact or blocker in the test plan. Use `/wf:verify` for the replay.
 
 ### What Makes a Good Skill
 

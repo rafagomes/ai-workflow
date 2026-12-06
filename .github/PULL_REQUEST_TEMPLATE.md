@@ -31,13 +31,13 @@ Only for T0: "Review: skipped — <reason>". -->
 
 ## Test plan
 
-<!-- How you verified it. For a skill or agent change, what you ran in a `claude --plugin-dir .` session. -->
+<!-- Record checks and, when applicable, the decisive runtime scenario: starting state, normal entry point and steps, expected and observed results, plus an artifact link or blocker. For a skill or agent change, include what you invoked from the working-tree plugin. -->
 
 - [ ]
 
 ## Checklist
 
-- [ ] CI is green (`validate`, `shellcheck`, `installer`, `links`)
+- [ ] CI is green (`validate`, `shellcheck`, `installer`, `links`, `hooks`, `codex`)
 - [ ] `claude plugin validate .` passes
 - [ ] Docs updated per the table in `CLAUDE.md` (README, CHANGELOG `[Unreleased]`, and so on)
 - [ ] Skill or agent change: tried in a session with `claude --plugin-dir .`

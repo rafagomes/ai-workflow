@@ -140,11 +140,11 @@ flowchart LR
 | Skill | Produces |
 |---|---|
 | `/wf:prd` | `docs/PRD.md` — an interview-driven product requirements document |
-| `/wf:architecture` | `docs/ARCHITECTURE.md` — the system (components, data flow, stack, deployment) and how it is engineered (testing strategy, dev environment, CI/CD, coding standards) |
+| `/wf:architecture` | `docs/ARCHITECTURE.md` — the system (components, data flow, stack, deployment) and how it is engineered (testing strategy, replayable user flows, dev environment, CI/CD) |
 | `/wf:threat-model` | `docs/THREAT_MODEL.md` — a STRIDE-style threat model |
 | `/wf:adr [title]` | `docs/adr/NNNN-<slug>.md` — an architecture decision record |
 | `/wf:roadmap` | `docs/roadmap/NNN_<phase>.md` — a phased roadmap, one file per phase. Asks whether to file GitHub milestones and issues and, once the roadmap is on the trunk branch, hands off to `/wf:issues` |
-| `/wf:spec <feature>` | `docs/specs/NNN_<feature>.md` — a spec with verification criteria, sliced when it is more than one concern (the check triggers at ~1,000 source lines or ~40 files); each slice carries a risk tier |
+| `/wf:spec <feature>` | `docs/specs/NNN_<feature>.md` — a spec with verification criteria and replayable acceptance scenarios for observable behavior, sliced when it is more than one concern (the check triggers at ~1,000 source lines or ~40 files); each slice carries a risk tier |
 | `/wf:issues <roadmap or spec>` | GitHub milestones and issues — one milestone per phase, one issue per task or slice, with the execution waves planned (what can run in parallel) and shared-file sequencing flagged |
 
 ### Design
@@ -152,15 +152,15 @@ flowchart LR
 | Skill | Does |
 |---|---|
 | `/wf:design [flow]` | Design system, brand guide and screens in Paper (needs the Paper MCP) |
-| `/wf:verify-design [page]` | Diffs the running UI against the Paper artboards in a real browser and fixes mismatches in place (needs the Paper and Playwright MCPs) |
+| `/wf:verify-design [page]` | Diffs the running UI against the Paper artboards in a real browser, fixes mismatches, and records evidence for the changed flow (needs the Paper and Playwright MCPs) |
 
 ### Build
 
 | Skill | Does |
 |---|---|
-| `/wf:feature <spec>` | Implements one spec or slice with tests, runs the checks, and stops at the working tree. `--commit` also commits; `--pr` also opens the PR and runs its review |
-| `/wf:fix <description or issue>` | Root-cause diagnosis, minimal fix, regression test |
-| `/wf:autopilot [roadmap or phase file]` | Delivers a roadmap, a phase (`--phase <NNN>`) or a GitHub milestone (`--milestone <N>`): each task is developed in a worktree, reviewed in a fresh context, fixed, and **merged to the trunk branch**. T2 (high-risk) PRs are parked for your merge; `--supervised` leaves every PR open for you; `--dry-run` prints the plan. Schedules a one-shot resume after a usage-limit reset. Runs only when you type it |
+| `/wf:feature <spec>` | Implements one spec or slice with focused tests, replays the relevant user path, runs checks, and stops at the working tree. `--commit` also commits; `--pr` also opens the PR and runs its review |
+| `/wf:fix <description or issue>` | Root-cause diagnosis, minimal fix, and evidence the reported scenario now passes |
+| `/wf:autopilot [roadmap or phase file]` | Delivers a roadmap, a phase (`--phase <NNN>`) or a GitHub milestone (`--milestone <N>`): each task is developed in a worktree, verified through the real entry point, and reviewed in a fresh context. Authorized merges are pinned to the reviewed PR head. T2 (high-risk) PRs are parked for your merge; `--supervised` leaves every PR open for you; `--dry-run` prints the plan. Schedules a one-shot resume after a usage-limit reset. Runs only when you type it |
 | `/wf:new-project <name> [stack]` | Scaffolds a new repo: `CLAUDE.md` with the real commands, Makefile with lint and test targets, lint-on-edit hook, secret-scanning pre-commit, a free GitHub Actions CI workflow, docs skeleton. Refuses a non-empty directory unless you confirm. Runs only when you type it |
 
 ### Ship
@@ -168,7 +168,7 @@ flowchart LR
 | Skill | Does |
 |---|---|
 | `/wf:commit` | Splits the working tree into logical conventional commits. Local only |
-| `/wf:pr [--draft] [--no-review]` | Opens a draft PR, has `wf:reviewer` review it, fixes the findings, marks it ready |
+| `/wf:pr [--draft] [--no-review]` | Opens a draft PR, has `wf:reviewer` replay the decisive scenario and review the commit, fixes findings, then marks the reviewed head ready |
 
 > [!NOTE]
 > There is no review skill. To review someone else's branch or PR, use Claude Code's built-in `/code-review`; for a security pass, the built-in `/security-review`.
@@ -291,7 +291,7 @@ ai-workflow/
 ├── extras/                    # Opt-in personal skills (./install.sh --extra)
 ├── evals/                     # Local-only plugin eval cases (docs/SKILL_QUALITY.md); never run in CI
 ├── CLAUDE.md                  # Rules for working IN this repo (not installed)
-├── tests/                     # Offline CI checks: install_test.sh, hooks_test.sh, check_codex.py, check_links.py
+├── tests/                     # Offline CI checks and the local pr_ready_test.sh regression
 ├── .github/                   # workflows/ci.yml, issue templates, PR template
 └── docs/
     ├── TRUNK_BASED_WORKFLOW.md
@@ -322,7 +322,7 @@ claude --plugin-dir /path/to/ai-workflow
 | Document | About |
 |---|---|
 | [Trunk-Based Workflow](docs/TRUNK_BASED_WORKFLOW.md) | Why and how the toolkit enforces trunk-based development — rules, recipes, FAQ |
-| [Skill Quality](docs/SKILL_QUALITY.md) | How the workhorse skills are tested with local `claude plugin eval` suites before and after changes |
+| [Skill Quality](docs/SKILL_QUALITY.md) | Acceptance evidence, a live PR replay, and opt-in skill evals |
 | [Changelog](CHANGELOG.md) | What changed in each version |
 | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) | Project policies |
 

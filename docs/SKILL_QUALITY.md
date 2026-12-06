@@ -10,6 +10,21 @@ The measuring tool is Claude Code's built-in `claude plugin eval`. The cases liv
 
 ---
 
+## Verification workflow
+
+1. **Specify the outcome.** For a changed, user-observable path, name what a person does, the starting data or state, and what they should observe. Link the existing flow or Paper reference where applicable.
+2. **Run the real path.** Start from a known state and use the same CLI, API or UI entry point a person would use. Pick the scenario most likely to expose the regression. Record the steps, expected and observed results, and any relevant screenshot, trace or PR link in the test plan. Mark a scenario blocked when its prerequisites are missing.
+3. **Replay independently.** The fresh reviewer uses the test plan to replay the decisive scenario for the commit under review. For a blocked replay, record what could be verified and what the maintainer still needs to validate.
+4. **Keep CI selective.** Reuse fixtures and existing checks. Add a case only when it catches a specific regression the suite misses. Make it fail against the old behavior and pass against the fix. Put it in CI only if it is fast, deterministic and runnable with the repo's CI setup. Use local, opt-in evals to measure changes to agent judgment.
+
+When the same correction recurs, look first for a better default, API or executable check. Update the skill when the decision still needs judgment. For a pilot, use ten comparable PRs and record time from draft to ready, fix rounds and repeated findings.
+
+### Replay a PR head change
+
+In a disposable draft PR, get a fresh review on commit A. From a second checkout, push commit B before the ready transition. Run the transition with A's verdict and check that GitHub still shows a draft. Run a fresh review on B, then repeat the transition and check that GitHub shows it ready. Record the PR URL and both review SHAs. With `/wf:autopilot`, use supervised mode or an isolated test trunk and verify that a resumed run reviews the current head. For an authorized merge, verify that required checks pass and GitHub receives the reviewed SHA as the expected head.
+
+The local regression `bash tests/pr_ready_test.sh` covers the stale and current head against a controlled CLI response. Use the GitHub replay to verify the actual transition.
+
 ## When to run
 
 Not for every skill change. A run costs real money and a few minutes, so we reserve it for:

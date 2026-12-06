@@ -98,6 +98,8 @@ If you're contributing a new skill:
 - **Consistent** — follow the patterns in existing skills
 - **Documented** — update the README skills table and tree, the changelog, and the other docs listed in the table in `CLAUDE.md`
 
+For workflow changes, follow the [verification workflow](docs/SKILL_QUALITY.md#verification-workflow). Run `bash tests/pr_ready_test.sh` for the focused readiness regression and use the [GitHub replay](docs/SKILL_QUALITY.md#replay-a-pr-head-change) for changes to the transition.
+
 ## Code of Conduct
 
 This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). By participating, you agree to uphold it.

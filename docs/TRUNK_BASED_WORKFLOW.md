@@ -2,6 +2,8 @@
 
 Keep `main` deployable. Start one short-lived branch per concern, verify the real behavior, open a PR, and delete the branch after merging.
 
+---
+
 ## The seven rules
 
 See [global agent instructions](../dotfiles/CLAUDE.md#trunk-based-workflow) for the full rules.
@@ -14,15 +16,19 @@ See [global agent instructions](../dotfiles/CLAUDE.md#trunk-based-workflow) for 
 6. **Feature flags.** Put unfinished behavior behind a default-off flag.
 7. **Clean up.** Delete the local and remote branches and remove the worktree after merge.
 
+---
+
 ## Risk-tiered review
 
 Choose the highest applicable [risk tier](../dotfiles/CLAUDE.md#risk-tiers). Record it in the PR’s `## Risk` section. If the reviewer finds a higher tier, update the PR.
 
-| Tier | Typical change | What it needs |
+| Tier | What | Review |
 |------|----------------|---------------|
 | **T0** | Prose typo or formatting, changelog, version bump | Review may be skipped. Agent instructions require review. |
-| **T1** | Ordinary change | Fresh reviewer |
+| **T1** | An ordinary change. | One fresh-context `wf:reviewer` (`wf-reviewer` in Codex) pass |
 | **T2** | Security boundary, migration, CI/CD, public contract, shared core, or hard-to-reverse change | Fresh reviewer, security review when applicable, and maintainer merge by default |
+
+---
 
 ## How the skills enforce it
 
@@ -33,11 +39,13 @@ Define the outcome with `/wf:spec`. Use `/wf:feature` for one slice or `/wf:fix`
 ![Draft PR, fresh review and required replay at the current head, ready when gates pass, then an authorized merge. Fix findings or keep the PR in draft if blocked.](assets/draft-to-merge.svg)
 
 1. Open a draft with the test plan. The fresh reviewer replays required acceptance at the current PR head. Run a security review when the diff warrants one.
-2. Fix blocking findings within the review budget. A blocked replay or exhausted fix budget keeps the PR in draft. A changed head requires fresh review.
-3. Before and after marking ready, confirm the PR scope, head and source ref. If the final check is inconclusive, try to restore draft and report the observed state. A second head change after a fresh review leaves the PR in draft.
-4. The maintainer merges by default. Authorized Autopilot waits for passing CI, requires a repository-enforced merge target, and merges with the reviewed SHA. A changed head returns to review. Inconclusive CI and deferred merge-queue work go to a maintainer, as do T2 changes without explicit T2 merge authorization.
+2. Fix blocking findings within two cycles. A blocked replay or exhausted fix budget keeps the PR in draft.
+3. Match the verdict, required acceptance, and any security clearance to the PR head and source ref. Check scope and refs before and after marking ready. Keep the PR in draft if evidence cannot be matched. Review a changed head once. If it changes again, leave the PR in draft. For an inconclusive final check, try to restore draft and report the observed state.
+4. The maintainer merges by default. Authorized Autopilot requires a repository-enforced target and merges with the reviewed SHA after CI passes or when the repository has neither CI nor required checks. Confirmed CI failures use the fix budget. Inconclusive CI or a deferred merge queue parks the merge. A changed head returns to review. T2 needs explicit T2 merge authorization.
 
 `/wf:pr --draft` keeps a passing PR in draft. The [PR skill](../skills/pr/SKILL.md) describes when `--no-review` applies. [Autopilot](../skills/autopilot/SKILL.md) covers retries and supervised delivery.
+
+---
 
 ## Recipes
 
@@ -63,14 +71,9 @@ cd .claude/worktrees/avatar
 # Review the diff, then:
 /wf:commit
 /wf:pr
-
-# 4. After merge, clean up (from the main checkout: a branch checked out in a worktree can't be deleted)
-cd -
-git worktree remove .claude/worktrees/avatar
-git checkout main && git pull
-git branch -d feat/user-avatar-upload
-git push origin --delete feat/user-avatar-upload
 ```
+
+Once GitHub shows the PR as **Merged**, return to the main checkout and remove the clean worktree with `git worktree remove .claude/worktrees/avatar`. Confirm the local branch still points to the merged PR’s head before deleting it with `git branch -d feat/user-avatar-upload`. A squash or rebase merge may require `-D` after that check. Delete the remote branch only if it still exists at that head.
 
 ### A larger feature (sliced)
 

@@ -6,8 +6,9 @@ Replay the behavior a user sees. Use focused tests for regressions and local eva
 
 1. **Define success.** In the spec, name the starting state, the user’s action, and what they should see. Link the existing flow or Paper design when relevant.
 2. **Replay the real path.** Use [`/wf:verify <spec or flow>`](../skills/verify/SKILL.md) through the same browser, CLI, or other entry point a user would use. Confirm the outcome they can observe. For example, create a record through the CLI and read it back through the CLI.
-3. **Record what happened.** Put the steps, expected and observed results, `PASS`, `FAIL` or `BLOCKED`, and any evidence in the PR test plan. The fresh reviewer independently replays required acceptance on the current PR head.
-4. **Keep CI selective.** Reuse the existing suite. Add coverage for a specific regression it misses. Show the new check fails on the old behavior and passes on the fix. Use CI for checks that are fast, deterministic, and runnable there.
+3. **Show the result.** Lead the handoff and PR test plan with the observed result and proof a developer can inspect. A screenshot can show a layout, a recording can show an interaction, and the generated file or selected output can show what a user received. Include the tested revision, starting state, steps, expected result, and `PASS`, `FAIL` or `BLOCKED`. Link to the PR evidence from an existing issue when authorized to update it.
+4. **Run focused local checks.** Use the smallest set of applicable checks that covers the change and affected callers. Widen when the affected scope is shared or uncertain. CI runs its configured checks. Add coverage for a specific regression the suite misses and show that it fails on the old behavior and passes on the fix.
+5. **Review the current revision.** The fresh reviewer inspects conclusive evidence for routine changes and independently replays required acceptance for T2 changes or when evidence cannot establish the result at the current head. The developer can review the deliverable from the test plan.
 
 For a recurring flow, [`/wf:setup-verification [flow]`](../skills/setup-verification/SKILL.md) reuses the project’s commands and saves a recipe in its existing docs after it passes. Later runs of `/wf:verify` can replay the same recipe.
 

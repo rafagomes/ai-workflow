@@ -67,7 +67,7 @@ If you're not sure whether a change is doc-relevant, it is. Default to updating 
 - After editing `hooks/`: `bash tests/hooks_test.sh`, and break the rule you changed to see a test fail.
 - After editing a manifest, or adding or renaming a skill: `claude plugin validate .`.
 - After editing `install.sh` or `uninstall.sh`: run them against a throwaway `CLAUDE_DIR` and verify the symlinks land where expected.
-- Before every push, run the CI checks locally (no secrets or network needed except for `validate`'s CLI):
+- For local verification, run the checks below that cover the change and affected callers. CI still runs its configured jobs on the PR and trunk.
   - `claude plugin validate .`
   - `git ls-files -z '*.sh' | xargs -0 shellcheck`
   - `bash tests/install_test.sh`

@@ -19,7 +19,7 @@ Run `git fetch origin`, and if the tree is dirty with unrelated changes, say so 
 
 ## Steps
 
-1. **Reproduce and locate.** Check the project's agent instructions (`CLAUDE.md` or `AGENTS.md`), `README.md` and `docs/` for context (for a UI bug, `docs/design/DESIGN_SYSTEM.md` too, if it exists). Find the code path, then reproduce the failure by running the failing test or the reported steps, telling the user what you are doing. Check `git log` on the affected files for the change that may have introduced it. If you cannot reproduce it, say so, list what you tried and ask for the missing input; do not patch on a guess.
+1. **Reproduce and locate.** Check the project's agent instructions (`CLAUDE.md` or `AGENTS.md`), `README.md` and `docs/` for context (for a UI bug, `docs/design/DESIGN_SYSTEM.md` too, if it exists). For an observable bug, reproduce the reported behavior through the normal user path. Otherwise reproduce it at the failing layer. Check `git log` on the affected files for the change that may have introduced it. If you cannot reproduce it, say what you tried and ask for the missing input.
 
 2. **Diagnose the root cause.** Trace the data flow from input to the failure point. Explain the cause, not the symptom, in 1-2 sentences before changing code.
 
@@ -27,9 +27,9 @@ Run `git fetch origin`, and if the tree is dirty with unrelated changes, say so 
 
 4. **Fix.** Write the regression test first and watch it fail for the right reason. Then make the minimal change that fixes the root cause, without refactoring surrounding code, and confirm the test passes. If the bug is at a security trigger (see **Security triggers** in your global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`)), note that it needs `/security-review` before the PR.
 
-5. **Quality checks.** Run the project's lint, typecheck and the full test suite (so a regression elsewhere shows up); report each in one line (command, result) and paste output only for a failure.
+5. **Runtime acceptance.** For observable behavior, run `/wf:verify` with the reported scenario after the fix. Fix and replay confirmed failures within scope. Lead the report or PR test plan with the observed result and proof or blocker.
 
-   **Runtime acceptance.** For observable behavior, run `/wf:verify` with the reported scenario after the fix. Fix and replay confirmed failures within scope. Carry the result or blocker into the report or PR test plan.
+   **Local checks.** Run the regression check and the smallest reliable set of existing checks for affected callers, using the project commands. Widen as needed for shared changes or uncertain impact. Report each command and result.
 
    **Risk tier.** Derive the tier from the diff (see **Risk tiers** in your global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`)). A T2 fix needs a human merge however small; say so in the report.
 
@@ -37,6 +37,7 @@ Run `git fetch origin`, and if the tree is dirty with unrelated changes, say so 
    Measure as in `/wf:feature` step 5 (Size gate): added source lines and changed source files, tests, generated files, lockfiles and pure moves excluded. Past roughly 1,000 lines or ~40 files, decide whether it is still one concern. One concern: carry on, and say in the report how large it is and why it stays together. More than one (a fix that grows into a refactor is two slices): stop and propose a split via AskUserQuestion (or, where it is unavailable but the user can answer in chat, as a short numbered list), and do not leave it in the working tree without the user's override.
 
 6. **Report and stop.** Do not review your own fix: `/wf:pr` dispatches `wf:reviewer` (`wf-reviewer` in Codex) once the commits exist. Summarize:
+   - **Deliverable** - the observed fix, evidence and tested revision, or the blocker, when applicable.
    - **Root cause** - 1-2 sentences on what was broken.
    - **Files changed** - `git diff --stat`, or a short list.
    - **Regression tests** - layers added, where they live, how to re-run them.

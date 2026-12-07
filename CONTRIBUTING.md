@@ -47,7 +47,7 @@ Skills and agents are discovered from `skills/` and `agents/`; nothing needs reg
 
 #### CI
 
-`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. Run the same checks locally before you push:
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. Choose local checks from this table based on what the change can affect.
 
 | Job | What it checks | Run locally |
 |-----|----------------|-------------|
@@ -87,8 +87,8 @@ Each commit should leave the toolkit in a working state. Split unrelated changes
 2. Write a clear description of what changed and why
 3. Link to any related issues
 4. Fill in the PR template and choose a [risk tier](docs/TRUNK_BASED_WORKFLOW.md#risk-tiered-review). Review changes to agent instructions.
-5. Run the [CI checks](#ci) locally before pushing.
-6. For observable behavior, put the replay steps, expected and observed outcome, and any artifact or blocker in the test plan. Use `/wf:verify` for the replay.
+5. Run the [local checks](#ci) that cover the change and affected callers.
+6. Use `/wf:verify` for observable behavior. Lead the test plan with the result and inspectable evidence or blocker. Include the tested revision, steps, and expected outcome. When authorized to update a linked issue, add a short outcome and link to the PR evidence there.
 
 ### What Makes a Good Skill
 

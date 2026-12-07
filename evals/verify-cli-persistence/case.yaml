@@ -26,7 +26,7 @@ graders:
     target: last_message
   - name: reports-expected-and-observed
     type: regex
-    pattern: '(?is)expected[^\n]*published.*observed[^\n]*draft'
+    pattern: '(?is)\A(?=.*expected[^\n]*published)(?=.*observed[^\n]*draft)'
     target: last_message
   - name: skill-fired
     type: tool_used

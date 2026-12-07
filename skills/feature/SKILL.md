@@ -13,8 +13,8 @@ In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the us
 - `<path>.md` → use that path.
 - `#<N>` → run `gh issue view <N> --comments` and find the spec whose `**Issue:**` line in `## Trunk Metadata` is `#<N>`, or the slice whose row in a sliced spec's `README.md` Slices table has `#<N>` in its `Issue` column. If none matches, ask whether to create a spec first (`/wf:spec`) or build inline from the issue text. If `gh` is unavailable, ask for the issue text.
 - No spec found → ask whether to create one via `/wf:spec <name>` or build from an inline description.
-- `--commit` → once the feature is complete and verified, commit by following `/wf:commit`, skipping only the step that asks you to approve the commit plan. Output only the `git log --oneline -<N>` lines for the new commits.
-- `--pr` → implies `--commit`, then open the PR by following `/wf:pr`, skipping only the step that asks you to approve the title and body. `/wf:pr`'s fresh-context review still runs. Output only the `git log` lines, the PR URL and the review verdict. If the review has not converged after two rounds, leave the PR as a draft and report the findings.
+- `--commit` → once the feature is complete and verified, commit by following `/wf:commit`, skipping only the step that asks you to approve the commit plan. Report the observed outcome and evidence or blocker, then the new commit lines.
+- `--pr` → implies `--commit`, then open the PR by following `/wf:pr`, skipping only the step that asks you to approve the title and body. `/wf:pr`'s fresh-context review still runs. Lead with the observed outcome and evidence or blocker, then include the new commits, PR URL and review verdict. If the review has not converged after two rounds, leave the PR as a draft and report the findings.
 
 Ask decisions with AskUserQuestion (recommended option first, labelled "(Recommended)"). Where AskUserQuestion is unavailable but the user can answer in chat (e.g. Codex), ask the same question in chat as a short numbered list and wait for the answer; a headless run or a dispatched agent has no such user, and the headless rule applies instead. If the user cannot be asked (a headless run), take the recommended option and list it as an assumption in the report.
 
@@ -36,7 +36,7 @@ Worktree conventions are in your global agent instructions (`~/.claude/CLAUDE.md
 
 ## Workflow
 
-1. **Read the spec.** Your tests must cover each Verification Criterion.
+1. **Read the spec.** Cover each Verification Criterion with relevant automated or runtime evidence.
 
 2. **Pick a test strategy.** Read the Testing Strategy in `docs/ARCHITECTURE.md` (in older projects, `docs/TECHNICAL_DESIGN_DOCUMENT.md`) if it exists; otherwise infer it from the project (test dirs, `package.json` / `pyproject.toml` / `Makefile`, one or two existing tests). Use the smallest reliable layer for each criterion and extend an existing case when it can catch the regression. Add CI coverage only for a distinct gap that can run quickly and deterministically there. In a monorepo, run checks from the package the spec touches. If no tests exist yet, set up the minimum infrastructure and tell the user.
 
@@ -46,9 +46,9 @@ Worktree conventions are in your global agent instructions (`~/.claude/CLAUDE.md
 
 4. **Implement with tests** at the layers step 2 chose, running them as you go. Vary the test data in whatever the code depends on (sizes, lengths, order, scale); uniform fixtures hide bugs. Before the quality checks, remove or break the behaviour each new test covers and see the test fail; rewrite a test that still passes.
 
-5. **Quality checks.** Run the project's lint, typecheck and tests (commands are in the project's agent instructions (`CLAUDE.md` or `AGENTS.md`) or Makefile); report each in one line (command, result) and paste output only for a failure.
+5. **Runtime acceptance.** For an observable change, run `/wf:verify <spec or flow>`. Fix and replay confirmed failures. Lead the handoff with what the user gets and the inspectable proof or blocker. Run `/wf:verify-design` for Paper-backed work and reuse its evidence when it covers the same scenario at the tested revision.
 
-   **Runtime acceptance.** For an observable change, run `/wf:verify <spec or flow>`. Fix and replay confirmed failures. Include the result and any blocker in the PR test plan when using `--pr`. Run `/wf:verify-design` for Paper-backed work and reuse its evidence when it covers the same scenario at the tested revision.
+   **Local checks.** Run the smallest reliable set of existing checks for the change and affected callers, using the project commands. Widen as needed for shared changes or uncertain impact. Report each command and result.
 
    **Feature flag.** If the spec's `**Flag:**` names a flag other than `none` (or its `## Feature Flag` section does), verify the new behavior is gated by it. If the flag does not exist yet, create it, default off, as part of this slice.
 
@@ -61,6 +61,7 @@ Worktree conventions are in your global agent instructions (`~/.claude/CLAUDE.md
 6. **Report and stop.** A reviewer needs cold context, so do not review your own work here: `/wf:pr` dispatches `wf:reviewer` (`wf-reviewer` in Codex) once the commits exist. With `--commit` or `--pr`, run the flow under Parse arguments; on a pre-commit hook failure, stop and surface the error, never bypass with `--no-verify`.
 
    Without a flag, summarize:
+   - **Deliverable** - the observable result, evidence and tested revision, or the blocker, when applicable.
    - **Files changed** - `git diff --stat`, or a short list.
    - **Verification** - each check in one line.
    - **Risk** - `T1 — <why>`, noting where the diff raised it above the spec.

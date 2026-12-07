@@ -65,8 +65,8 @@ A state that neither Paper nor the UI has: note it, do not invent it. Source of 
 
 ## 6. Re-verify
 
-Repeat the browser pass (desktop, mobile, flagged interactions) and confirm the screenshots match Paper and the console is clean. Run the project's lint, typecheck and tests (from the project's agent instructions, `package.json` or the `Makefile`); report each in one line (command, result) and show output only for a failure.
+Repeat the browser pass for affected viewports and interactions. Confirm the results against Paper and check the console. Run the project's local checks relevant to the UI edits and affected callers. Reuse a matching run at the same revision. Report each command and result.
 
 ## Report
 
-Final message: pages checked; mismatches fixed (before -> after, with exact values); anything left because it looked intentional; the check results. Leave the changes uncommitted unless asked and suggest `/wf:commit`. This skill edits code, so the changes still go through the normal commit and `/wf:pr` review; it does not replace `wf:reviewer`.
+Lead with the browser captures and what they show. Include pages checked, mismatches fixed (before -> after, with exact values), any intentional differences, and local check results. Leave changes uncommitted unless asked. The changes go through the normal `/wf:pr` review.

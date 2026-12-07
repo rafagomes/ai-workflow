@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="158" viewBox="0 0 640 158" role="img" aria-labelledby="title description">
   <title id="title">From draft to merge</title>
-  <desc id="description">Open a draft. A fresh reviewer checks the current PR head and replays required acceptance. Fix findings or keep the draft when blocked. Mark ready when the gates pass, then merge when authorized.</desc>
+  <desc id="description">Open a draft. A fresh reviewer checks the current PR head and its acceptance evidence. Fix findings or keep the draft when blocked. Mark ready when the gates pass, then merge when authorized.</desc>
   <rect x="1" y="1" width="638" height="156" rx="18" fill="#142538" stroke="#45617e" stroke-width="2"/>
   <path d="M83 46h474M155 40l6 6-6 6m154-12 6 6-6 6m154-12 6 6-6 6" fill="none" stroke="#81b7fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="83" cy="46" r="12" fill="#172e47" stroke="#9dcaff" stroke-width="2"/>

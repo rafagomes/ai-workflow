@@ -32,14 +32,14 @@ Choose the highest applicable [risk tier](../dotfiles/CLAUDE.md#risk-tiers). Rec
 
 ## How the skills enforce it
 
-Define the outcome with `/wf:spec`. Use `/wf:feature` for one slice or `/wf:fix` for a bug. The writer exercises the real user path and records the result in the PR test plan. [Verification workflow](SKILL_QUALITY.md#verification-workflow)
+Define the outcome with `/wf:spec`. Use `/wf:feature` for one slice or `/wf:fix` for a bug. The writer checks the affected code locally, exercises the real user path, and leads the PR test plan with evidence the developer can inspect. [Verification workflow](SKILL_QUALITY.md#verification-workflow)
 
 ### From draft to merge
 
-![Draft PR, fresh review and required replay at the current head, ready when gates pass, then an authorized merge. Fix findings or keep the PR in draft if blocked.](assets/draft-to-merge.svg)
+![Draft PR, fresh review and acceptance evidence at the current head, ready when gates pass, then an authorized merge. Fix findings or keep the PR in draft if blocked.](assets/draft-to-merge.svg)
 
-1. Open a draft with the test plan. The fresh reviewer replays required acceptance at the current PR head. Run a security review when the diff warrants one.
-2. Fix blocking findings within two cycles. A blocked replay or exhausted fix budget keeps the PR in draft.
+1. Open a draft with the test plan. The fresh reviewer checks evidence at the current PR head and replays required acceptance for T2 changes or when the evidence is inconclusive. Run a security review when the diff warrants one.
+2. Fix blocking findings within two cycles. Blocked acceptance or an exhausted fix budget keeps the PR in draft.
 3. Match the verdict, required acceptance, and any security clearance to the PR head and source ref. Check scope and refs before and after marking ready. Keep the PR in draft if evidence cannot be matched. Review a changed head once. If it changes again, leave the PR in draft. For an inconclusive final check, try to restore draft and report the observed state.
 4. The maintainer merges by default. Authorized Autopilot requires a repository-enforced target and merges with the reviewed SHA after CI passes or when the repository has neither CI nor required checks. Confirmed CI failures use the fix budget. Inconclusive CI or a deferred merge queue parks the merge. A changed head returns to review. T2 needs explicit T2 merge authorization.
 

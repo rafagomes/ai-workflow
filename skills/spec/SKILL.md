@@ -126,9 +126,9 @@ Omit template sections that do not apply. Single spec or sub-spec:
 [Only when a flag exists: name, default off, when it flips.]
 
 ## Verification Criteria
-Verification command: [existing command that runs the applicable checks]
+Verification commands: [existing commands scoped to the change and affected callers]
 
-Runtime acceptance, when applicable: [named flow, starting state, normal CLI/API/UI actions] → [observable result]. Reference an existing scenario, seed command or Paper artboard when available.
+Runtime acceptance, when applicable: [named flow, starting state, normal CLI/API/UI actions] → [observable result and evidence the developer can inspect]. Reference an existing scenario, seed command or Paper artboard when available.
 
 ### Unit Tests
 - [ ] [function/module]: [input] → [expected output]

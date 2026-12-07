@@ -44,6 +44,8 @@ The spec needs to be in the implementation checkout. If you use a separate workt
 
 For flows you replay often, run `/wf:setup-verification <flow>` once to record a proven recipe. Run `/wf:verify <flow>` to replay it on its own.
 
+Run the local checks that cover the change and affected callers. For observable changes, inspect the result through the normal user path and lead the handoff with the screenshot, recording, generated file, or output that shows it. CI runs its configured checks.
+
 <sub>Inside a session the same install is `/plugin marketplace add rafagomes/ai-workflow` and `/plugin install wf@ai-workflow`. Update with `claude plugin update wf@ai-workflow`; remove with `claude plugin uninstall wf@ai-workflow`.</sub>
 
 ## Use with Codex
@@ -108,7 +110,7 @@ You control merges by default. [See the PR review and merge decisions.](docs/TRU
 | Skill | Does |
 |---|---|
 | `/wf:commit` | Splits the working tree into logical conventional commits. Local only |
-| `/wf:pr [--draft] [--no-review]` | Opens a draft PR, has `wf:reviewer` replay the decisive scenario and review the commit, fixes findings, then marks the reviewed head ready |
+| `/wf:pr [--draft] [--no-review]` | Opens a draft with the deliverable evidence. A fresh reviewer checks the current head and replays the flow when risk or evidence warrants it. Marks the reviewed head ready after findings are resolved |
 
 > [!NOTE]
 > There is no review skill. To review someone else's branch or PR, use Claude Code's built-in `/code-review`; for a security pass, the built-in `/security-review`.

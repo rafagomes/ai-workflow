@@ -50,6 +50,11 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
    ## Summary
    - <1-3 bullets on what changed and why>
 
+   ## Test plan
+   - <observed user outcome and evidence link, or blocker, when applicable>
+   - <tested revision, starting state, replay steps, and expected result>
+   - <relevant local commands and results>
+
    ## Spec
    <link to the matching spec (scan docs/specs/, specs/, the feature dir)>
 
@@ -67,12 +72,9 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
    - [ ] Auth/authz checks unchanged or reviewed
    - [ ] External API calls use timeouts and error handling
    - [ ] <checks specific to what changed>
-
-   ## Test plan
-   - [ ] <how to verify each change: commands, URLs, manual steps>
    ```
 
-   The Test plan is always required; "run the existing suite" counts. For observable behavior, include starting state, steps through the normal entry point, expected and observed outcome, plus a relevant artifact or blocker. Carry forward the writer’s test plan when opening the PR.
+   Lead the test plan with the deliverable and what to inspect. Carry forward the writer’s proof when it matches the committed tree and tested inputs. Record the commit it covers. If you cannot establish that match, replay on the committed revision. Report blockers in the plan. Link any existing issue. When authorized to update it, add the outcome and a link to the PR evidence there so it stays discoverable.
 
 6. **Present the draft** and wait for approval; revise on edits and re-present.
    ```
@@ -100,7 +102,7 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
    Agent(
      subagent_type: "wf:reviewer",
      description: "Review PR branch",
-     prompt: "Base: <base>\nSpec: <spec-path, or 'none'>\nRisk: <tier from the body>\nVerify: <the project's lint / typecheck / test commands>\nAcceptance: <decisive runtime scenario from the approved spec or task request, or 'none'>\nAcceptance guide: <absolute path to the loaded wf plugin's skills/verify/SKILL.md, when applicable>"
+     prompt: "Base: <base>\nSpec: <spec-path, or 'none'>\nRisk: <tier from the body>\nVerify: <project commands relevant to the diff and affected callers>\nAcceptance: <decisive runtime scenario from the approved spec or task request, or 'none'>\nAcceptance evidence: <outcome, proof and tested SHA from the PR test plan, or blocker>\nAcceptance guide: <absolute path to the loaded wf plugin's skills/verify/SKILL.md, when applicable>"
    )
    ```
 
@@ -108,10 +110,10 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
 
 9. **Process the verdict and fix.** Record the verdict with its `REVIEWED_AT` sha as a PR comment (`gh pr comment <url> --body …`), never as `gh pr review --approve`. Keep the LOW findings of every round: they are not fixed and a re-review does not repeat them, so the final comment and report list all of them.
    - Before acting on a verdict, run `bash <loaded-pr-skill-dir>/scripts/ready.sh check <repo> <number> <base> <head-repo> <branch> <REVIEWED_AT>` (script location in step 10). A scope or lookup error keeps the PR from advancing. On a missing or stale SHA, wait for the PR head to match its source branch tip, then run one full review on that revision without spending a fix round. If the head changes again or the head lookup fails, leave the PR in draft and report the blocker. Before writing fixes on a moved branch, require a clean checkout that can fast-forward to that head.
-   - A passing verdict advances only with `ACCEPTANCE: PASS` for a required scenario, or `N/A` when none applies. Leave a blocked or missing required replay in draft and report the prerequisite.
+   - A passing verdict advances only with `ACCEPTANCE: PASS` for a required scenario, or `N/A` when none applies. Leave blocked or missing required acceptance in draft and report the prerequisite. If the reviewer replay supplied fresher evidence, update the test plan with that result before marking ready.
    - `PASS`, and no LOW finding in any round: `Review: PASS`; go to step 10.
    - `PASS`, with LOW findings from this or an earlier round: `Review: PASS_WITH_NITS`; list them all in the final report; go to step 10.
-   - `FIX_REQUIRED`: change only what the listed HIGH/MED items require, including the callers, docs and tests the fix needs (LOW items are listed, never fixed in a fix cycle), each fix with a test that fails without it where the project's suite can test it (otherwise say how it was verified). Re-run the project's lint, typecheck and the whole test suite, replay any affected runtime scenario with `/wf:verify`, and commit (conventional message) and push the fixes. Update the PR test plan with evidence for the new SHA before you re-dispatch the reviewer with two extra lines, `Previous findings: <list>` and `Reviewed at: <the REVIEWED_AT sha of the latest verdict>`. That is a narrow re-review: it reads the fix commits; what they broke blocks as usual, and a defect that was already there blocks only when HIGH.
+   - `FIX_REQUIRED`: change only what the listed HIGH/MED items require, including the callers, docs and tests the fix needs (LOW items are listed, never fixed in a fix cycle), each fix with a test that fails without it where the project's suite can test it (otherwise say how it was verified). Rerun the checks relevant to the fixes and affected callers, replay affected scenarios with `/wf:verify`, and commit (conventional message) and push. Update the PR test plan for the new SHA before you re-dispatch with `Previous findings: <list>` and `Reviewed at: <the REVIEWED_AT sha of the latest verdict>`. A narrow re-review reads the fix commits. Anything they broke blocks as usual, and a defect that was already there blocks only when HIGH.
 
    At most 2 fix cycles. If cycle 2 still returns `FIX_REQUIRED`, record `Review: NEEDS_HUMAN — <count> HIGH/MED unresolved after 2 cycles` (add `Spec ambiguity suspected at <spec-path>` if one finding category recurred), leave the PR a draft, and stop looping. `PASS_WITH_NITS` and `NEEDS_HUMAN` are this skill's labels, not reviewer verdicts. A `PASS` applies to its recorded commit.
 
@@ -122,7 +124,7 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
     - `NEEDS_HUMAN`: leave it a draft and report the unresolved items.
     - The prose-only `--no-review` exception takes its final state from step 7. A reused verdict follows the same exact-SHA readiness check as a new verdict.
 
-11. **Report** the PR URL, its draft/ready state, its tier (the higher of the declared and the reviewer's `RISK`; if the reviewer's is higher, update the body's `## Risk` section yourself with `gh pr edit`; that is not a fix cycle and needs no re-review), and the review outcome (`PASS`, `PASS_WITH_NITS` with the nits, or `NEEDS_HUMAN` with the unresolved items). If the reviewer's `CHECKS` says a check left the tree dirty, say so, or the next `/wf:pr` run stops on a dirty tree unexplained. Then add this reminder without running it (the PR isn't merged yet):
+11. **Report** the observed deliverable and evidence or blocker first. Include the PR URL, its draft/ready state, its tier (the higher of the declared and the reviewer's `RISK`; if the reviewer's is higher, update the body's `## Risk` section with `gh pr edit`), and the review outcome (`PASS`, `PASS_WITH_NITS` with the nits, or `NEEDS_HUMAN` with the unresolved items). If a check left the tree dirty, say so. Then add this reminder without running it:
 
     *"After merge: `git checkout <base> && git pull --ff-only && git push origin --delete <branch>; git branch -D <branch>` (only once the PR shows MERGED; the remote delete is a no-op if GitHub already deleted it), plus `git worktree remove <path>` if you used a worktree. Never reuse a merged branch."*
 

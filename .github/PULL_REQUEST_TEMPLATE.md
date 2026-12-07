@@ -4,6 +4,12 @@
 
 -
 
+## Test plan
+
+<!-- Lead with what the developer can inspect: observed outcome, evidence link, and tested SHA, or the blocker. Add starting state, normal user steps, expected result, and relevant local checks with results. For a skill or agent change, include the working-tree plugin invocation. -->
+
+- [ ]
+
 ## Spec
 
 <!-- Link to the spec or issue this implements, or delete this section. -->
@@ -29,15 +35,9 @@ Only for T0: "Review: skipped — <reason>". -->
 - [ ] `/security-review` run; no open `HIGH` or `MED` findings
 - [ ] No secrets, paid services or LLM calls added to CI; actions stay pinned to a commit SHA
 
-## Test plan
-
-<!-- Record checks and, when applicable, the decisive runtime scenario: starting state, normal entry point and steps, expected and observed results, plus an artifact link or blocker. For a skill or agent change, include what you invoked from the working-tree plugin. -->
-
-- [ ]
-
 ## Checklist
 
 - [ ] CI is green
-- [ ] `claude plugin validate .` passes
+- [ ] Plugin validation passes when a skill or agent was added, removed or renamed, or a manifest changed
 - [ ] Docs updated per the table in `CLAUDE.md` (README, CHANGELOG `[Unreleased]`, and so on)
 - [ ] Skill or agent change: tried in a session with `claude --plugin-dir .`

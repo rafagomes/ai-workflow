@@ -5,9 +5,8 @@
 - Chat replies follow the language of my message, and English when it is unclear.
 
 ## Verification
-- Before saying a change is done, run the project's lint, typecheck and tests and fix what fails. Report each check in one line (command, result); paste output only for a failure.
-- If the project has no such checks, say so and say what you verified instead. Never report a check you did not run.
-- Verify observable behavior through the same entry point a user takes. Record the starting state, decisive steps, expected and observed outcome, and useful evidence in the PR test plan. Surface missing prerequisites. Add CI coverage only for a distinct regression that can run quickly and deterministically.
+- For observable changes, exercise the normal user path and show what it produced. Lead the handoff and PR test plan with evidence the developer can inspect, its tested revision, and the expected and observed outcome. Record the starting state and replay steps. Surface missing prerequisites.
+- Run the smallest reliable set of local checks that covers the change and its affected callers. Choose applicable lint, type, build or test commands from the project's instructions. Widen only as needed when a shared change or uncertain impact prevents a reliable narrow check. Report each command and result. Add CI coverage only for a distinct, fast, deterministic regression.
 
 ## Workflow
 - Spec first, code second: read the spec before implementing. A bug fix, or a chore that adds no behaviour, needs no spec.
@@ -17,7 +16,7 @@
 ## Review
 - **Every PR that changes behaviour is reviewed by a fresh context before it is ready**, unprompted, however small or test-only: the `wf:reviewer` agent (Claude Code, on Opus) or `wf-reviewer` (Codex), which `/wf:pr` dispatches, or a fresh session. The context that wrote the code never reviews it.
 - **One reviewer per PR, at most two fix rounds.** Each round fixes the `HIGH` and `MED` findings and re-reviews. A PR that has not converged after two rounds stays a draft and comes to me with the findings.
-- **A fix round changes only what the `HIGH` and `MED` findings require**, each fix with a test that fails without it where the project's suite can test it (otherwise say how it was verified), and the whole suite runs again before the push. `LOW` findings are never fixed in a fix round: that would be new code the next review was not asked to read. The `LOW` findings of every round go in the PR's final review comment.
+- **A fix round changes only what the `HIGH` and `MED` findings require**, each fix with a test that fails without it where the project's suite can test it (otherwise say how it was verified). Rerun the affected checks and refresh acceptance evidence before re-review. `LOW` findings are never fixed in a fix round: that would be new code the next review was not asked to read. The `LOW` findings of every round go in the PR's final review comment.
 - **The first review is the full one; a re-review is narrow.** It confirms each previous finding is resolved and reads the commits made since for what they broke. Anything those commits introduced or broke keeps its severity and blocks, in a caller they did not touch too. A defect that was already there and the first review missed blocks only when it is `HIGH`; anything less is listed in the PR for me with its severity. Rounds I allow past two are re-reviews of this kind, never a second full review.
 - **What may skip the reviewer:** only a diff that is entirely typo, spelling or formatting fixes in prose, or a changelog entry or project-version bump. Text that instructs an agent — a skill, an agent definition, a `CLAUDE.md` or `AGENTS.md`, a prompt — is behaviour and never qualifies; neither does a revert, a file move, or a dependency bump. When unsure, review. State a skipped review in the PR body (`Review: skipped — <reason>`).
 - A review and its acceptance evidence apply to the exact commit reviewed. A new PR head needs fresh review before readiness or autonomous merge. The standalone prose-only exception above still applies.

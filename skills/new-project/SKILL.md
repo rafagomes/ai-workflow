@@ -8,6 +8,8 @@ Scaffold a new project: `$ARGUMENTS` is `<project-name> [language/framework]`, e
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
+**Recommended model:** Claude Code: `sonnet` (`medium`) · Copilot CLI: `gpt-6.2-sol` (`medium`).
+
 Generate only what you can name a working command for. If a tool for the stack is uncertain, leave it out and say so in the summary. Never write a bracketed placeholder into a generated file.
 
 ## Process

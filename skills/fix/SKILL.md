@@ -7,6 +7,8 @@ Fix the bug described in $ARGUMENTS.
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
+**Recommended model:** Claude Code: `opus` (`medium`, or `sonnet` `medium` for trivial T1) · Copilot CLI: `gemini-4-neon` (`high`) or `gpt-6.2-sol` (`high`).
+
 ## Parse arguments
 
 - **Description:** `/wf:fix users can't login when password contains special chars`

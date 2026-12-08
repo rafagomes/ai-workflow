@@ -7,6 +7,8 @@ Create or update the threat model. Argument: $ARGUMENTS (an optional focus area;
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
+**Recommended model:** Claude Code: `fable` (`high`, or `opus` `xhigh`) · Copilot CLI: `gpt-6.2-astra` (`xhigh`).
+
 ## Context Gathering
 
 Before interviewing, understand the system's security surface:

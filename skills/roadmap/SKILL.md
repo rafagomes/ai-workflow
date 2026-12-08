@@ -7,6 +7,8 @@ Create a phased roadmap for: $ARGUMENTS
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
+**Recommended model:** Claude Code: `opus` (`high`) · Copilot CLI: `gemini-4-neon` (`high`).
+
 ## Parse Arguments
 
 - **Phase name:** `/wf:roadmap auth-system` writes `docs/roadmap/NNN_auth-system.md`.

@@ -5,6 +5,8 @@ argument-hint: "[--draft] [--no-review]"
 ---
 Open a pull request for the current branch. Commits must already exist (from `/wf:commit`, `/wf:feature`, `/wf:fix`, or by hand).
 
+**Recommended model:** Claude Code: current session for PR drafting, `wf:reviewer` (`opus` `xhigh`) for review · Copilot CLI: `gemini-4-neon` (`medium`) for drafting, cross-family `code-review` subagent (`claude-opus-5.5` `xhigh` for Sol/Neon code; `gpt-6.2-astra` `xhigh` for Opus code).
+
 Default flow: open as a draft, have a fresh-context reviewer review the branch, fix HIGH/MED findings in a bounded loop, then mark the PR ready on a pass. This is the writer/reviewer rule in your global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`): a reviewer with cold context sees the branch before it becomes review-ready.
 
 ## Parse Arguments
@@ -96,7 +98,7 @@ Default flow: open as a draft, have a fresh-context reviewer review the branch, 
    ```
    For `<head>`, pass the branch name for the same repository or `owner:branch` for a fork supported by `gh`. Confirm the selected source before proceeding. Open as a draft while review or a reused verdict still needs to clear step 10. The prose-only `--no-review` exception opens ready unless `--draft` was requested.
 
-8. **Review.** With `--no-review`, either process the reused verdict in step 9 or skip to the report for the prose-only exception. You are the writer and never review your own work; an in-session review skill runs in your context and does not count. Dispatch the reviewer agent with cold context at the current PR head. It runs in your working tree, so require a clean tree at that SHA, or use a clean detached checkout at the exact SHA if the remote moved. In Claude Code that is `wf:reviewer`; in Codex, spawn the `wf-reviewer` custom agent (installed by `./install.sh --codex`) with the same prompt. If neither agent is available, stop and tell the user to run the review in a fresh session: never review your own code. The Claude Code dispatch:
+8. **Review.** With `--no-review`, either process the reused verdict in step 9 or skip to the report for the prose-only exception. You are the writer and never review your own work; an in-session review skill runs in your context and does not count. Dispatch the reviewer agent with cold context at the current PR head. It runs in your working tree, so require a clean tree at that SHA, or use a clean detached checkout at the exact SHA if the remote moved. In Claude Code that is `wf:reviewer`; in Copilot CLI dispatch `task` with `agent_type: "code-review"`, `reasoning_effort: "xhigh"`, and a cross-family `model` (`"claude-opus-5.5"` for Sol/Neon-written code, `"gpt-6.2-astra"` for Opus-written code); in Codex, spawn the `wf-reviewer` custom agent (installed by `./install.sh --codex`) with the same prompt. If no reviewer agent is available, stop and tell the user to run the review in a fresh session: never review your own code. The Claude Code dispatch:
 
    ```
    Agent(

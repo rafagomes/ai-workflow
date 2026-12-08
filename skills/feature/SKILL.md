@@ -7,6 +7,8 @@ Implement the feature described in $ARGUMENTS.
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
+**Recommended model:** Claude Code: `sonnet` (`medium`) for T0/T1, `opus` (`medium`) for T2 · Copilot CLI: `gpt-6.2-sol` (`high`, or `gemini-4-neon` `medium`) for T0/T1, `gemini-4-neon` (`high`) for T2.
+
 ## Parse arguments
 
 - `<name>` → resolve to `docs/specs/NNN_<name>.md` by matching the suffix after the `NNN` prefix (numbering rules are in `/wf:spec`). A sliced spec is a directory `docs/specs/NNN_<name>/`: implement one slice at a time, ask which slice, and never use its `README.md`. If several specs match, ask which.

@@ -4,6 +4,8 @@ description: "Stage and commit the working tree as one or more conventional comm
 ---
 Stage and commit the current working tree.
 
+**Recommended model:** Claude Code: `sonnet` (`low`/`medium`) · Copilot CLI: `gpt-6.2-sol` (`medium`).
+
 ## Guardrails
 
 - **One concern per commit.** A bug fix and a refactor, even if both are tiny, go in separate commits. That keeps `git log` and `git blame` useful and lets `git revert` isolate one change.

@@ -6,6 +6,8 @@ argument-hint: "<spec path | named flow | reported behavior>"
 
 # Verify runtime behavior
 
+**Recommended model:** Claude Code: `sonnet` (`medium`) · Copilot CLI: `gpt-6.2-sol` (`medium`).
+
 Use `$ARGUMENTS` as the scenario reference. On hosts without substitution, use the caller’s text. The caller can be a writer checking a worktree, a reviewer replaying at a commit, or a user checking existing behavior.
 
 1. **Choose the decisive scenario.** Use an approved spec or task for the expected outcome when supplied. Replay a candidate supplied by `/wf:setup-verification` before it is saved. Otherwise match the named flow in a guide linked from agent instructions, architecture or README, or use an existing entry in `docs/ARCHITECTURE.md`, `README.md` or `docs/VERIFICATION.md`. Read the recipe’s actions, expected outcome and public readback as well as its setup and cleanup. Fall back to project commands and tests when there is no matching recipe. Confirm a known starting state and choose the shortest replay that distinguishes success from failure.

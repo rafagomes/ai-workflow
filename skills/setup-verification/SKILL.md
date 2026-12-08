@@ -7,6 +7,8 @@ disable-model-invocation: true
 
 # Set up project verification
 
+**Recommended model:** Claude Code: `sonnet` (`medium`) · Copilot CLI: `gpt-6.2-sol` (`medium`).
+
 Use `$ARGUMENTS` as the flow name. On hosts without substitution, use the caller’s text. Start with one named flow. If no flow was named, choose the smallest clearly documented flow on the primary surface and report the choice. A missing or ambiguous expected outcome blocks setup.
 
 1. **Discover the project’s path.** Use `/wf:verify`’s recipe lookup and review the relevant harness. Use the app’s documented entry point, existing launch and seed commands, and an expected outcome from the spec, user request or documented contract. Reuse an existing driver if it exercises the same behavior. This task edits only the verified replay recipe. Keep product source, harnesses, dependencies, CI and PR state untouched.

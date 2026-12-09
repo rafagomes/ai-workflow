@@ -83,3 +83,14 @@ jobs:
           persist-credentials: false
       - name: Check the Codex manifests, marketplace, skills and openai.yaml (offline)
         run: python3 -I tests/check_codex.py
+
+  gemini:
+    name: gemini
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check the Gemini CLI and Antigravity manifests, hooks, commands and skills (offline)
+        run: python3 -I tests/check_gemini.py

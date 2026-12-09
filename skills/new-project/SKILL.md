@@ -8,7 +8,7 @@ Scaffold a new project: `$ARGUMENTS` is `<project-name> [language/framework]`, e
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
-**Recommended model:** Claude Code: `sonnet` (`medium`) · Copilot CLI: `gpt-6.2-sol` (`medium`).
+**Recommended model:** Claude Code `sonnet` medium · Codex `gpt-6.2-sol` medium · Copilot CLI `gpt-6.2-sol` medium. [Models and effort](../../README.md#models-and-effort)
 
 Generate only what you can name a working command for. If a tool for the stack is uncertain, leave it out and say so in the summary. Never write a bracketed placeholder into a generated file.
 
@@ -37,7 +37,7 @@ Read `references/stacks.md` for the chosen stack, then create:
 - **`.gitignore`** for the stack, always including `.claude/settings.local.json` (personal overrides; `.claude/settings.json` is committed), `.env` and `.env.*` with `!.env.example`.
 - **`.pre-commit-config.yaml`** with the stack's formatter/linter and gitleaks. Look up gitleaks' current release tag (`git ls-remote --tags https://github.com/gitleaks/gitleaks`) for `rev`; never write a guessed one. Keep tests out of pre-commit.
 - **`.github/workflows/ci.yml`**, a free CI that runs the Makefile's `lint`, `typecheck` (only if the Makefile has it) and `test` as PR and trunk gates. It runs on `pull_request` and on `push` to the trunk branch, with top-level `permissions: contents: read` and no secrets. Pin every action to a full commit SHA, looked up with `git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>` (for an annotated tag, the `^{}` line is the commit); never write a guessed SHA, and leave a `# <tag>` comment beside it. Use `actions/checkout` with `persist-credentials: false`, then the stack's setup step from `references/stacks.md` (also SHA-pinned) only when the runner lacks the toolchain, then the dependency install if the stack has one, then `make lint`, `make typecheck`, `make test`. No LLM calls, paid services or cloud accounts.
-- **`.claude/settings.json`**, so lint failures reach Claude. A `PostToolUse` hook only does that when it exits 2 and writes to stderr:
+- **`.claude/settings.json`**, for Claude Code projects. On Codex and Copilot CLI, use the shared Make targets directly and document `make lint-changed` in `AGENTS.md`. A `PostToolUse` hook only does that when it exits 2 and writes to stderr:
 
 ```json
 {
@@ -59,7 +59,7 @@ Read `references/stacks.md` for the chosen stack, then create:
 
 ### 4. AGENTS.md and CLAUDE.md
 
-Write a short `AGENTS.md` (the instructions file Codex reads) with only what is true of this project: the `make` commands that exist in the Makefile you generated, the code-style points an agent tends to get wrong for this stack, and a one-line architecture note. Leave out a section you cannot fill. Do not copy the user's global workflow rules (commit style, review, security review); they apply in every project. End with: "Features start from a spec in `docs/specs/`; see `/wf:spec`." Then write a `CLAUDE.md` containing only the line `@AGENTS.md` (Claude Code's import), so both hosts read the same rules.
+Write a short `AGENTS.md` (shared instructions for Codex and Copilot CLI) with only what is true of this project: the `make` commands that exist in the Makefile you generated, the code-style points an agent tends to get wrong for this stack, and a one-line architecture note. Leave out a section you cannot fill. Do not copy the user's global workflow rules (commit style, review, security review); they apply in every project. End with: "Features start from a spec in `docs/specs/`; see `/wf:spec`." Then write a `CLAUDE.md` containing only the line `@AGENTS.md` (Claude Code's import), so all three hosts read the same rules.
 
 ### 5. Verify
 

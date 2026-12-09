@@ -7,7 +7,7 @@ Create an Architecture Decision Record. Argument: $ARGUMENTS
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
-**Recommended model:** Claude Code: `opus` (`high`) · Copilot CLI: `gpt-6.2-astra` (`high`) or `gemini-4-neon` (`high`).
+**Recommended model:** Claude Code `opus` high · Codex `gpt-6.2-astra` high · Copilot CLI `gemini-4-neon` high. [Models and effort](../../README.md#models-and-effort)
 
 ## Context Gathering
 

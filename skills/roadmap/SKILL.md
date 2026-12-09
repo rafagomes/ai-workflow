@@ -7,7 +7,7 @@ Create a phased roadmap for: $ARGUMENTS
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
-**Recommended model:** Claude Code: `opus` (`high`) · Copilot CLI: `gemini-4-neon` (`high`).
+**Recommended model:** Claude Code `opus` high · Codex `gpt-6.2-astra` high · Copilot CLI `gemini-4-neon` high. [Models and effort](../../README.md#models-and-effort)
 
 ## Parse Arguments
 
@@ -21,7 +21,7 @@ Phase files are `NNN_<slug>.md` (zero-padded, underscore, kebab-case slug) so th
 
 ## Context Gathering
 
-Read what exists before asking anything: `docs/PRD.md` or `docs/prd/`, `docs/ARCHITECTURE.md`, `docs/THREAT_MODEL.md`, the project's agent instructions (`CLAUDE.md` or `AGENTS.md`) (build commands), `README.md`, `docs/specs/` (specs may not exist yet; the roadmap then says which need writing), `docs/roadmap/` (build on it, avoid duplicates), the directory structure and `git log --oneline -20` (what is already implemented).
+Read what exists before asking anything: `docs/PRD.md` or `docs/prd/`, `docs/ARCHITECTURE.md`, `docs/THREAT_MODEL.md`, the project's agent instructions (`AGENTS.md`, `CLAUDE.md` or `.github/copilot-instructions.md`, as applicable) (build commands), `README.md`, `docs/specs/` (specs may not exist yet; the roadmap then says which need writing), `docs/roadmap/` (build on it, avoid duplicates), the directory structure and `git log --oneline -20` (what is already implemented).
 
 If neither a PRD nor an architecture doc exists, say so and offer two choices: create one (`/wf:prd`, `/wf:architecture`), or build the roadmap from the user's stated goal plus the code and README. Do not stop silently.
 
@@ -29,7 +29,7 @@ If neither a PRD nor an architecture doc exists, say so and offer two choices: c
 
 ## Interview
 
-Draft the phase split, the MVP boundary and the parallelism from the docs first. Ask only what the docs leave open, at most 4 questions in one AskUserQuestion call. Where AskUserQuestion is unavailable but the user can answer in chat (e.g. Codex), ask the same question in chat as a short numbered list and wait for the answer; a headless run or a dispatched agent has no such user, and the headless rule applies instead. If the user cannot be asked, proceed from the docs and list each assumption as an open question. Typical gaps: priorities and deadlines, how many parallel worktrees/agents are practical (solo or team), where a human review is needed before continuing, build/test/lint commands if the project's agent instructions (`CLAUDE.md` or `AGENTS.md`) lacks them. Push back where two tasks touch the same files: they must be sequential.
+Draft the phase split, the MVP boundary and the parallelism from the docs first. Ask only what the docs leave open, at most 4 questions in one AskUserQuestion call. Where AskUserQuestion is unavailable but the user can answer in chat (e.g. Codex), ask the same question in chat as a short numbered list and wait for the answer; a headless run or a dispatched agent has no such user, and the headless rule applies instead. If the user cannot be asked, proceed from the docs and list each assumption as an open question. Typical gaps: priorities and deadlines, how many parallel worktrees/agents are practical (solo or team), where a human review is needed before continuing, build/test/lint commands if the project's agent instructions (`AGENTS.md`, `CLAUDE.md` or `.github/copilot-instructions.md`, as applicable) lacks them. Push back where two tasks touch the same files: they must be sequential.
 
 A full roadmap needs an MVP boundary: the last phase required to ship the MVP. Take it from the PRD's "in scope (v1)" section; if that does not settle it, ask.
 
@@ -43,7 +43,7 @@ Create `docs/roadmap/` if it does not exist.
 
 Write `docs/roadmap/NNN_<phase-name>.md`. If `docs/roadmap/README.md` exists, append the phase's row to its table (MVP column `—` unless the user says otherwise).
 
-A task is one vertical slice, one PR, one concern (see the size guide in your global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`)). Complexity and the `Risk` tier are defined in `/wf:spec` (tiers in **Risk tiers** in your global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`)); set `Risk` from what the task touches, not how big it is; a `high` task normally points at a sliced spec (a directory with a `## Slices` table). The roadmap task then tracks the spec and the PRs come from its slices.
+A task is one vertical slice, one PR, one concern (see the size guide in your global agent instructions or the plugin’s [shared conventions](../../dotfiles/CLAUDE.md)). Complexity and the `Risk` tier are defined in `/wf:spec` (tiers in **Risk tiers** in your global agent instructions or the plugin’s [shared conventions](../../dotfiles/CLAUDE.md)); set `Risk` from what the task touches, not how big it is; a `high` task normally points at a sliced spec (a directory with a `## Slices` table). The roadmap task then tracks the spec and the PRs come from its slices.
 
 ```markdown
 # Phase NNN: [Name]

@@ -4,6 +4,8 @@ description: Use this skill to generate well-branded interfaces and assets for R
 user-invocable: true
 ---
 
+**Recommended model:** Claude Code `opus` high · Codex `gpt-6.2-astra` high · Copilot CLI `gemini-4-neon` high. [Models and effort](../../../README.md#models-and-effort)
+
 Read `README.md` first — it carries the brand voice, palette rules, motion grammar, accessibility floor, and caveats. Then load the materials that match the surface you're building. **Skipping the matching kit is the most common source of off-brand output.**
 
 ## Foundations (load on every surface)

@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
-# wf guardrail hook: a PreToolUse hook on the Bash tool.
+# wf guardrail hook: a PreToolUse / BeforeTool hook on shell commands.
 #
-# Reads the hook JSON on stdin and blocks (exit 2, reason on stderr, which Claude
-# Code feeds back to the model) a command that:
+# Supported hosts:
+#   Claude Code / Codex  PreToolUse on Bash (tool_input.command); exit 2 + stderr blocks
+#   Gemini CLI           BeforeTool on run_shell_command (tool_input.command or args.command); exit 2 + stderr blocks
+#   Antigravity          PreToolUse on run_command (toolCall.args.CommandLine); exit 0 + stdout JSON
+#                        ({"decision":"deny","reason":...} blocks, {} allows)
+#
+# Blocks a command that:
 #   no-verify           runs `git commit` or `git push` with --no-verify (or `commit -n`)
 #   trunk-force-push    force-pushes the trunk (main, master or the origin default branch)
 #   trunk-delete        deletes the trunk on the remote
@@ -43,22 +48,65 @@
 # settings `env`, not inline in the command) allows everything.
 
 US=$'\037'   # separator between the words of a segment
+AGY_MODE=0
+
+looks_like_agy() {
+    [[ "$input" =~ \"toolCall\"[[:space:]]*: ]]
+}
+
+json_encode_deny() {
+    local msg="$1"
+    if command -v jq >/dev/null 2>&1; then
+        jq -cn --arg r "$msg" '{decision:"deny",reason:$r}'
+    elif command -v python3 >/dev/null 2>&1; then
+        python3 -I -c 'import json,sys; print(json.dumps({"decision":"deny","reason":sys.argv[1]}))' "$msg"
+    else
+        msg="${msg//\\/\\\\}"
+        msg="${msg//\"/\\\"}"
+        msg="${msg//$'\n'/ }"
+        msg="${msg//$'\r'/ }"
+        printf '{"decision":"deny","reason":"%s"}\n' "$msg"
+    fi
+}
+
+allow_exit() {
+    if [ "$AGY_MODE" -eq 1 ]; then
+        [ -n "${WF_GUARD_INNER:-}" ] && exit 4
+        printf '{}\n'
+    fi
+    exit 0
+}
 
 deny() { # deny <rule> <message>
-    printf 'wf guard [%s]: %s (WF_GUARD=off in settings env disables the guard)\n' "$1" "$2" >&2
+    local msg
+    printf -v msg 'wf guard [%s]: %s (WF_GUARD=off in settings env disables the guard)' "$1" "$2"
+    if [ "$AGY_MODE" -eq 1 ]; then
+        json_encode_deny "$msg"
+        [ -n "${WF_GUARD_INNER:-}" ] && exit 3
+        exit 0
+    fi
+    printf '%s\n' "$msg" >&2
     exit 2
 }
 
-warn_open() { echo "wf guard: $1; guardrails skipped for this command" >&2; exit 0; }
+warn_open() {
+    echo "wf guard: $1; guardrails skipped for this command" >&2
+    allow_exit
+}
 
 input=$(cat)   # always drain stdin, even when the guard is off
-[ "${WF_GUARD:-}" = "off" ] && exit 0
-[ ${#input} -le 1048576 ] || deny too-large "the hook input is over 1 MB, too big to inspect; split the command up"
+if [ "${WF_GUARD:-}" = "off" ]; then
+    looks_like_agy && AGY_MODE=1
+    allow_exit
+fi
+if [ ${#input} -gt 1048576 ]; then
+    looks_like_agy && AGY_MODE=1
+    deny too-large "the hook input is over 1 MB, too big to inspect; split the command up"
+fi
 
 # Deadline: run the analysis in a child under timeout (gtimeout on macOS, else a
 # perl alarm), and block when it does not finish, because a hook that times out
-# is not blocking. Without any of them only the size caps bound the work. Exits
-# 0 or 2 only.
+# is not blocking. Without any of them only the size caps bound the work.
 if [ -z "${WF_GUARD_INNER:-}" ]; then
     tmo=$(command -v timeout || command -v gtimeout) || tmo=""
     runner=()
@@ -72,8 +120,14 @@ if [ -z "${WF_GUARD_INNER:-}" ]; then
         rc=$?
         case $rc in
             0|2) exit $rc ;;
-            124|137|142|143) deny too-slow "the command took too long to inspect; split it up or write it to a script file" ;;
-            *) warn_open "the guard failed (exit $rc)" ;;
+            3) exit 0 ;;
+            4) printf '{}\n'; exit 0 ;;
+            124|137|142|143)
+                looks_like_agy && AGY_MODE=1
+                deny too-slow "the command took too long to inspect; split it up or write it to a script file" ;;
+            *)
+                looks_like_agy && AGY_MODE=1
+                warn_open "the guard failed (exit $rc)" ;;
         esac
     fi
 fi
@@ -90,12 +144,29 @@ sys.stdout.write(v if isinstance(v, str) else "")' "$2" 2>/dev/null
     fi
 }
 if ! command -v jq >/dev/null 2>&1 && ! command -v python3 >/dev/null 2>&1; then
+    looks_like_agy && AGY_MODE=1
     warn_open "neither jq nor python3 found"
 fi
-tool=$(json_field .tool_name tool_name) || warn_open "could not parse hook input"
-[ -n "$tool" ] && [ "$tool" != "Bash" ] && exit 0
-command_str=$(json_field .tool_input.command tool_input.command) || warn_open "could not parse hook input"
-[ -n "$command_str" ] || exit 0
+agy_tool=$(json_field .toolCall.name toolCall.name) || {
+    looks_like_agy && AGY_MODE=1
+    warn_open "could not parse hook input"
+}
+if [ -n "$agy_tool" ]; then
+    AGY_MODE=1
+    [ "$agy_tool" = "run_command" ] || allow_exit
+    command_str=$(json_field .toolCall.args.CommandLine toolCall.args.CommandLine) || warn_open "could not parse hook input"
+else
+    tool=$(json_field .tool_name tool_name) || warn_open "could not parse hook input"
+    case "$tool" in
+        ""|Bash|run_shell_command) ;;
+        *) exit 0 ;;
+    esac
+    command_str=$(json_field .tool_input.command tool_input.command) || warn_open "could not parse hook input"
+    if [ -z "$command_str" ]; then
+        command_str=$(json_field .args.command args.command) || warn_open "could not parse hook input"
+    fi
+fi
+[ -n "$command_str" ] || allow_exit
 WD=$(json_field .cwd cwd) || WD=""
 [ -n "$WD" ] || WD="."
 
@@ -362,4 +433,4 @@ while IFS= read -r seg; do
     [ $NSEG -le 500 ] || deny too-large "more than 500 git or gh commands in one call, too many to inspect; split it up"
     check_segment "$seg"
 done <<<"$(segments "$command_str")"
-exit 0
+allow_exit

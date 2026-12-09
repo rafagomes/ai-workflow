@@ -59,7 +59,7 @@ codex plugin add wf@ai-workflow
 
 The desktop app also offers installation through `/plugins`.
 
-For the named Codex reviewer and global conventions, clone this repo and run `./install.sh --codex` from the clone before starting a session. A plugin-only install can use a fresh general-purpose agent with the bundled reviewer instructions. It installs `wf-reviewer` and links Codex’s `AGENTS.md` (`CODEX_HOME` if set). It also links Claude Code’s global instructions and, by default in the primary profile, its settings. Existing files are backed up. See [installer options](#optional-global-conventions).
+For the named Codex reviewer and global conventions, clone this repo and run `./install.sh --codex` from the clone before starting a session. The installer creates `wf-reviewer` and links Codex’s `AGENTS.md` (`CODEX_HOME` if set). It also links Claude Code’s global instructions and, by default in the primary profile, its settings. Existing files are backed up. If the host cannot confirm the resolved reviewer comes from that installation and matches the bundled instructions, use a fresh general-purpose agent with the trusted plugin’s reviewer instructions. This also works for plugin-only installs. See [installer options](#optional-global-conventions).
 
 Start a new Codex session, review and trust the guardrail hook in `/hooks`, and run `$spec rate-limiting`, `$feature rate-limiting`, `$commit`, then `$pr`.
 

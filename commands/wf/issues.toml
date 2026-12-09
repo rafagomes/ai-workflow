@@ -1,0 +1,6 @@
+description = "File GitHub milestones and issues from a roadmap, phase file, or spec."
+prompt = """
+Activate the `issues` skill from the `wf` extension (or read `skills/issues/SKILL.md` from the loaded extension root in full) and follow all of its instructions for the request below.
+
+Arguments ($ARGUMENTS): {{args}}
+"""

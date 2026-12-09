@@ -1,0 +1,6 @@
+{
+  "name": "wf",
+  "version": "1.2.0",
+  "description": "Spec-driven, trunk-based delivery workflow for Gemini CLI: 17 skills, /wf:* commands, guardrail hook, and fresh-context review.",
+  "contextFileName": "dotfiles/CLAUDE.md"
+}

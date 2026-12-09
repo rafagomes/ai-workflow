@@ -1,0 +1,6 @@
+description = "Push the current branch, open a draft PR, run fresh-context review, and mark ready on PASS."
+prompt = """
+Activate the `pr` skill from the `wf` extension (or read `skills/pr/SKILL.md` from the loaded extension root in full) and follow all of its instructions for the request below.
+
+Arguments ($ARGUMENTS): {{args}}
+"""

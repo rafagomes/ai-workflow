@@ -1,0 +1,13 @@
+{
+  "name": "wf",
+  "displayName": "AI Workflow (wf)",
+  "description": "Spec-driven, trunk-based delivery workflow: 17 skills, guardrail hooks, and a fresh-context reviewer for planning, building, verifying, and shipping PRs.",
+  "author": { "name": "Rafa Gomes" },
+  "homepage": "https://github.com/rafagomes/ai-workflow",
+  "repository": "https://github.com/rafagomes/ai-workflow",
+  "suggestedPrompts": [
+    "Write a spec for a new feature with /wf:spec",
+    "Implement an existing spec with /wf:feature",
+    "Open a reviewed draft PR for this branch with /wf:pr"
+  ]
+}

@@ -4,7 +4,7 @@ description: "Stage and commit the working tree as one or more conventional comm
 ---
 Stage and commit the current working tree.
 
-**Recommended model:** Claude Code `sonnet` medium · Codex `gpt-6.2-sol` medium · Copilot CLI `gpt-6.2-sol` medium. [Models and effort](../../README.md#models-and-effort)
+**Recommended model:** Claude Code `sonnet` medium · Codex `gpt-6.2-sol` medium · Copilot CLI `gpt-6.2-sol` medium · Gemini `gemini-4-hydrogen` medium. [Models and effort](../../README.md#models-and-effort)
 
 ## Guardrails
 

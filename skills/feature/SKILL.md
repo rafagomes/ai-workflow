@@ -7,7 +7,7 @@ Implement the feature described in $ARGUMENTS.
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
-**Recommended model:** Claude Code `sonnet` medium · Codex `gpt-6.2-sol` high · Copilot CLI `gpt-6.2-sol` high. For T2, use the high-risk writer in the model table. [Models and effort](../../README.md#models-and-effort)
+**Recommended model:** Claude Code `sonnet` medium · Codex `gpt-6.2-sol` high · Copilot CLI `gpt-6.2-sol` high · Gemini `gemini-4-hydrogen` high. For T2, use the high-risk writer in the model table. [Models and effort](../../README.md#models-and-effort)
 
 ## Parse arguments
 

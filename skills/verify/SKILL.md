@@ -6,7 +6,7 @@ argument-hint: "<spec path | named flow | reported behavior>"
 
 # Verify runtime behavior
 
-**Recommended model:** Claude Code `sonnet` medium · Codex `gpt-6.2-sol` medium · Copilot CLI `gpt-6.2-sol` medium. [Models and effort](../../README.md#models-and-effort)
+**Recommended model:** Claude Code `sonnet` medium · Codex `gpt-6.2-sol` medium · Copilot CLI `gpt-6.2-sol` medium · Gemini `gemini-4-hydrogen` medium. [Models and effort](../../README.md#models-and-effort)
 
 Use `$ARGUMENTS` as the scenario reference. On hosts without substitution, use the caller’s text. The caller can be a writer checking a worktree, a reviewer replaying at a commit, or a user checking existing behavior.
 

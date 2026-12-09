@@ -8,7 +8,7 @@ Run the delivery pipeline for: $ARGUMENTS
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
-**Recommended model:** Claude Code `opus` high · Codex `gpt-6.2-astra` high · Copilot CLI `gemini-4-neon` high. Use the role table for each child dispatch. [Models and effort](../../README.md#models-and-effort)
+**Recommended model:** Claude Code `opus` high · Codex `gpt-6.2-astra` high · Copilot CLI `gemini-4-neon` high · Gemini `gemini-4-neon` high. Use the role table for each child dispatch. [Models and effort](../../README.md#models-and-effort)
 
 ## What autopilot is
 
@@ -23,6 +23,8 @@ Use the host column in [Models and effort](../../README.md#models-and-effort) fo
 | Claude Code | Use `Agent` with worktree isolation. Set writer and security model and effort explicitly. Dispatch `wf:reviewer` with its declared model and effort. Resume a writer with `SendMessage`. |
 | Codex | Create the Git worktrees explicitly, then spawn an agent per task with a fresh context and explicit model and reasoning effort. Use the named `wf-reviewer` only when its resolved definition comes from the trusted installation and matches the loaded plugin’s reviewer instructions. Otherwise supply those instructions to a fresh general-purpose agent using trusted host configuration. Use the host's follow-up and wait tools for fixes. |
 | Copilot CLI | Use a fresh general-purpose subagent per task, passing its worktree path, role model and supported effort. Supply the reviewer file body to the independent reviewer. Prefer a reviewer from a different model family than the writer. |
+| Gemini CLI | Create the Git worktrees explicitly, then dispatch a fresh subagent or separate `gemini` session per task with its worktree path, role model and `thinking_level`. Supply the full body of the loaded extension's `agents/reviewer.md` to the independent reviewer. |
+| Antigravity | Use `invoke_subagent` with fresh context and `Workspace: "branch"` or `"share"` (or explicit Git worktrees when reusing a branch across fix rounds), passing the checkout path, role model and thinking level. Supply the full body of the loaded plugin's `agents/reviewer.md` to the independent reviewer, resume a writer via `send_message` with its conversation ID, and use `schedule` for one-shot resume checks after usage limits when available. |
 
 For explicit worktrees, fetch the expected refs first. Use `git worktree add -b <new-branch> <writer-path> origin/<base>` for new work and a separate `git worktree add --detach <review-path> <reviewed-head>` for review or security. For an existing branch follow **Freeing a branch** below. Agents must verify their working directory, branch or detached SHA before acting. Never change the shared main checkout on a child’s behalf.
 
@@ -68,7 +70,7 @@ If a task's spec is missing, or the roadmap lacks the detail to plan (no file li
 
 This is the only heavy reading you do:
 
-- The project's agent instructions (`AGENTS.md`, `CLAUDE.md` or `.github/copilot-instructions.md`, as applicable) — build/test commands, conventions, merge rules.
+- The project's agent instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md` or `.github/copilot-instructions.md`, as applicable) — build/test commands, conventions, merge rules.
 - `docs/PRD.md` — what the project is.
 - `docs/ARCHITECTURE.md` — system structure and the **Testing Strategy** (in older projects the testing strategy lives in `docs/TECHNICAL_DESIGN_DOCUMENT.md`).
 - `docs/THREAT_MODEL.md` — trust boundaries, if it exists.
@@ -126,7 +128,7 @@ Tasks in one wave run concurrently — dispatch up to the host’s available iso
 **e. Ready and merge.** Require a passing verdict, passing required acceptance or `N/A`, and any applicable security clearance for the same scope and SHA. Run `/wf:pr`’s `bash <loaded-pr-skill-dir>/scripts/ready.sh ready <repo> <number> <base> <head-repo> <branch> <REVIEWED_AT>`, with `<head-repo>` the expected same repository in `owner/name` form. Resolve the script in the same plugin as this skill. On a stale head, return to 5b for a full review and repeat 5c when applicable. Clean up disposable review worktrees once their evidence is preserved. In supervised mode, report the ready PR and stop this task before merge. For an authorized autonomous merge, apply the T2 parking rule below before the following steps:
 
 - Run the same script in `check` mode before and after the CI wait. It checks the scope and SHA and returns a stale open PR to draft. Wait with `gh pr checks <n> --repo <repo> --watch --fail-fast`; use `--required` when the base defines required checks. Right after a push, retry missing checks once. Continue with no checks only if the repository has no CI or required checks. A confirmed failing check on the reviewed head goes to the fix loop. An unavailable or inconclusive result parks the task. A changed head goes back to 5b.
-- If the repository requires a deferred merge through a queue, park for human merge. Otherwise run `gh pr merge <n> --repo <repo> --match-head-commit <REVIEWED_AT> --rebase --delete-branch`. On a head mismatch, run the check again to restore draft and return to 5b. Confirm `MERGED` in the expected scope as in **On continue** before cleanup or recording completion. Do not `--squash`, which destroys the writer's logical commit split, unless the project's agent instructions (`AGENTS.md`, `CLAUDE.md` or `.github/copilot-instructions.md`, as applicable) mandates it. If preflight showed rebase merges disabled, use `--merge` and say so.
+- If the repository requires a deferred merge through a queue, park for human merge. Otherwise run `gh pr merge <n> --repo <repo> --match-head-commit <REVIEWED_AT> --rebase --delete-branch`. On a head mismatch, run the check again to restore draft and return to 5b. Confirm `MERGED` in the expected scope as in **On continue** before cleanup or recording completion. Do not `--squash`, which destroys the writer's logical commit split, unless the project's agent instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md` or `.github/copilot-instructions.md`, as applicable) mandates it. If preflight showed rebase merges disabled, use `--merge` and say so.
 - If the branch no longer applies because `<base>` moved under a parallel wave, return the PR to draft and have the writer rebase, re-verify, and refresh the PR test plan, then repeat review, any applicable security gate and CI on the rebased head before merging. A conflict that is not mechanical is a stop condition.
 - Remove the clean writer worktree after merge. Keep dirty or locked worktrees and report their paths. Never reuse a merged branch.
 - Fetch the merged base. Start the next wave and its status worktree from the refreshed `origin/<base>`.

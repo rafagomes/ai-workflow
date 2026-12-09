@@ -7,7 +7,7 @@ Fix the bug described in $ARGUMENTS.
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
-**Recommended model:** Claude Code `opus` medium · Codex `gpt-6.2-astra` high · Copilot CLI `gemini-4-neon` high. [Models and effort](../../README.md#models-and-effort)
+**Recommended model:** Claude Code `opus` medium · Codex `gpt-6.2-astra` high · Copilot CLI `gemini-4-neon` high · Gemini `gemini-4-neon` high. [Models and effort](../../README.md#models-and-effort)
 
 ## Parse arguments
 
@@ -21,7 +21,7 @@ Run `git fetch origin`, and if the tree is dirty with unrelated changes, say so 
 
 ## Steps
 
-1. **Reproduce and locate.** Check the project's agent instructions (`AGENTS.md`, `CLAUDE.md` or `.github/copilot-instructions.md`, as applicable), `README.md` and `docs/` for context (for a UI bug, `docs/design/DESIGN_SYSTEM.md` too, if it exists). For an observable bug, reproduce the reported behavior through the normal user path. Otherwise reproduce it at the failing layer. Check `git log` on the affected files for the change that may have introduced it. If you cannot reproduce it, say what you tried and ask for the missing input.
+1. **Reproduce and locate.** Check the project's agent instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md` or `.github/copilot-instructions.md`, as applicable), `README.md` and `docs/` for context (for a UI bug, `docs/design/DESIGN_SYSTEM.md` too, if it exists). For an observable bug, reproduce the reported behavior through the normal user path. Otherwise reproduce it at the failing layer. Check `git log` on the affected files for the change that may have introduced it. If you cannot reproduce it, say what you tried and ask for the missing input.
 
 2. **Diagnose the root cause.** Trace the data flow from input to the failure point. Explain the cause, not the symptom, in 1-2 sentences before changing code.
 

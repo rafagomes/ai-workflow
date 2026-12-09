@@ -7,7 +7,7 @@ Create a feature implementation spec for: $ARGUMENTS
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
-**Recommended model:** Claude Code `opus` high · Codex `gpt-6.2-sol` high · Copilot CLI `gemini-4-neon` high. [Models and effort](../../README.md#models-and-effort)
+**Recommended model:** Claude Code `opus` high · Codex `gpt-6.2-sol` high · Copilot CLI `gemini-4-neon` high · Gemini `gemini-4-neon` high. [Models and effort](../../README.md#models-and-effort)
 
 ## Spec Numbering & Path
 
@@ -29,7 +29,7 @@ Before writing any file, tell the user the path and which roadmap phase it mirro
 
 Read what already exists before asking anything:
 
-1. **Docs:** `docs/PRD.md` or `docs/prd/`, `docs/ARCHITECTURE.md` (and `docs/TECHNICAL_DESIGN_DOCUMENT.md` in older projects), `docs/THREAT_MODEL.md`, `README.md`, the project's agent instructions (`AGENTS.md`, `CLAUDE.md` or `.github/copilot-instructions.md`, as applicable).
+1. **Docs:** `docs/PRD.md` or `docs/prd/`, `docs/ARCHITECTURE.md` (and `docs/TECHNICAL_DESIGN_DOCUMENT.md` in older projects), `docs/THREAT_MODEL.md`, `README.md`, the project's agent instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md` or `.github/copilot-instructions.md`, as applicable).
 2. **Roadmap and specs:** list `docs/roadmap/` and `docs/specs/` to pick `NNN`. If the input is a roadmap task, take its Files, Flag, Depends on, Complexity, Verification and `Design reference` from the task.
 3. **An existing spec for this feature:** if the user is revising, don't start from scratch.
 4. **Inherited project with no docs:** read the README, the directory structure, key entry points, `git log --oneline -20` and the manifest (`package.json`, `Cargo.toml`, `pyproject.toml`, ...). Summarize what you understood before the interview.

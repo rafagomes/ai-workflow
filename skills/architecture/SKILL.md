@@ -7,7 +7,7 @@ Create or update the architecture document. Argument: $ARGUMENTS
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
-**Recommended model:** Claude Code: `fable` (`high`, or `opus` `high`) · Copilot CLI: `gpt-6.2-astra` (`high`/`xhigh`).
+**Recommended model:** Claude Code `fable` high or `opus` high · Codex `gpt-6.2-astra` high · Copilot CLI `gpt-6.2-astra` high. [Models and effort](../../README.md#models-and-effort)
 
 `docs/ARCHITECTURE.md` has two parts. **System** says what is being built and how the pieces fit. **Engineering** says how it is built, tested and shipped. They live in one file because they share the stack and deployment decisions, and because `/wf:spec`, `/wf:feature`, `/wf:fix` and `/wf:autopilot` read both before touching code.
 
@@ -17,7 +17,7 @@ With a focus area (e.g. `testing`), update only that part and leave the rest.
 
 Read what already exists before asking anything:
 
-1. **Existing docs** — `docs/ARCHITECTURE.md` (if revising, don't start from scratch), `docs/PRD.md` or `docs/prd/`, `docs/THREAT_MODEL.md`, `README.md`, the project's agent instructions (`CLAUDE.md` or `AGENTS.md`), any whitepaper or design doc.
+1. **Existing docs** — `docs/ARCHITECTURE.md` (if revising, don't start from scratch), `docs/PRD.md` or `docs/prd/`, `docs/THREAT_MODEL.md`, `README.md`, the project's agent instructions (`AGENTS.md`, `CLAUDE.md` or `.github/copilot-instructions.md`, as applicable), any whitepaper or design doc.
 2. **Legacy split** — if `docs/TECHNICAL_DESIGN_DOCUMENT.md` exists, the project predates the merged document. Read it, carry its content into the Engineering part, and ask whether to delete it once the merged file is written.
 3. **The codebase:**
    - Directory structure and key entry points (main files, route definitions, config).

@@ -25,7 +25,7 @@ Choose the highest applicable [risk tier](../dotfiles/CLAUDE.md#risk-tiers). Rec
 | Tier | What | Review |
 |------|----------------|---------------|
 | **T0** | Prose typo or formatting, changelog, version bump | Review may be skipped. Agent instructions require review. |
-| **T1** | An ordinary change. | One fresh-context `wf:reviewer` (`wf-reviewer` in Codex) pass |
+| **T1** | An ordinary change. | One independent [reviewer](../agents/reviewer.md) pass on the reviewed head |
 | **T2** | Security boundary, migration, CI/CD, public contract, shared core, or hard-to-reverse change | Fresh reviewer, security review when applicable, and maintainer merge by default |
 
 ---
@@ -43,7 +43,7 @@ Define the outcome with `/wf:spec`. Use `/wf:feature` for one slice or `/wf:fix`
 3. Match the verdict, required acceptance, and any security clearance to the PR head and source ref. Check scope and refs before and after marking ready. Keep the PR in draft if evidence cannot be matched. Review a changed head once. If it changes again, leave the PR in draft. For an inconclusive final check, try to restore draft and report the observed state.
 4. The maintainer merges by default. Authorized Autopilot requires a repository-enforced target and merges with the reviewed SHA after CI passes or when the repository has neither CI nor required checks. Confirmed CI failures use the fix budget. Inconclusive CI or a deferred merge queue parks the merge. A changed head returns to review. T2 needs explicit T2 merge authorization.
 
-`/wf:pr --draft` keeps a passing PR in draft. The [PR skill](../skills/pr/SKILL.md) describes when `--no-review` applies. [Autopilot](../skills/autopilot/SKILL.md) covers retries and supervised delivery.
+`/wf:pr --draft` keeps a passing PR in draft. The [PR skill](../skills/pr/SKILL.md) describes when `--no-review` applies. [Autopilot](../skills/autopilot/SKILL.md) covers retries and supervised delivery across Claude Code, Codex and Copilot CLI. Choose the host’s coordinator and reviewer from [Models and effort](../README.md#models-and-effort).
 
 ---
 

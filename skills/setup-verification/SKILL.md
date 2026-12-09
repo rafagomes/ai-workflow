@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Set up project verification
 
-**Recommended model:** Claude Code: `sonnet` (`medium`) · Copilot CLI: `gpt-6.2-sol` (`medium`).
+**Recommended model:** Claude Code `sonnet` medium · Codex `gpt-6.2-sol` medium · Copilot CLI `gpt-6.2-sol` medium. [Models and effort](../../README.md#models-and-effort)
 
 Use `$ARGUMENTS` as the flow name. On hosts without substitution, use the caller’s text. Start with one named flow. If no flow was named, choose the smallest clearly documented flow on the primary surface and report the choice. A missing or ambiguous expected outcome blocks setup.
 

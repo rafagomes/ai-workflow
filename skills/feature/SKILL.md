@@ -7,7 +7,7 @@ Implement the feature described in $ARGUMENTS.
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
-**Recommended model:** Claude Code: `sonnet` (`medium`) for T0/T1, `opus` (`medium`) for T2 · Copilot CLI: `gpt-6.2-sol` (`high`, or `gemini-4-neon` `medium`) for T0/T1, `gemini-4-neon` (`high`) for T2.
+**Recommended model:** Claude Code `sonnet` medium · Codex `gpt-6.2-sol` high · Copilot CLI `gpt-6.2-sol` high. For T2, use the high-risk writer in the model table. [Models and effort](../../README.md#models-and-effort)
 
 ## Parse arguments
 
@@ -32,7 +32,7 @@ Name the branch from the spec's `## Trunk Metadata` — for a slice, from its ro
 - `<slug>` is the spec's file name with everything up to and including the first `_` removed, and without `.md`: `docs/specs/003_jira-sync.md` → `jira-sync` (and `003.A_jira-sync.md` → `jira-sync`). For a slice, join the parent directory's slug and the slice's, so two features with a same-named slice cannot collide: `docs/specs/003_jira-sync/002_webhook.md` → `jira-sync-webhook`. `/wf:autopilot` derives the same name to find a task's PR, so do not improvise one.
 - `<type>` is the spec's `**Type:**` (`feat`, `fix`, `refactor`, `chore`, `test`, `docs`, `perf`, `build`, `ci`, `security`). If `Type` is missing, warn and use `feat`.
 
-Worktree conventions are in your global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`) (Trunk-Based Workflow).
+Worktree conventions are in your global agent instructions or the plugin’s [shared conventions](../../dotfiles/CLAUDE.md) (Trunk-Based Workflow).
 
 **UI work.** If the spec names a design reference, or `docs/design/DESIGN_SYSTEM.md` exists, read it before writing UI code and follow its Implementation Fidelity Protocol; if the task is UI and there is no design source, say so in the report rather than inventing one.
 
@@ -54,13 +54,13 @@ Worktree conventions are in your global agent instructions (`~/.claude/CLAUDE.md
 
    **Feature flag.** If the spec's `**Flag:**` names a flag other than `none` (or its `## Feature Flag` section does), verify the new behavior is gated by it. If the flag does not exist yet, create it, default off, as part of this slice.
 
-   **Risk tier.** Take the spec's `**Risk:**` (tiers are defined in **Risk tiers** in your global agent instructions (`~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`)) and check it against the diff: a diff that hits a T2 criterion makes the change T2 whatever the spec says, and the diff wins when it is higher. With no spec tier, derive it from the diff. A T2 change is flagged in the report so the user knows it needs a human merge.
+   **Risk tier.** Take the spec's `**Risk:**` (tiers are defined in **Risk tiers** in your global agent instructions or the plugin’s [shared conventions](../../dotfiles/CLAUDE.md)) and check it against the diff: a diff that hits a T2 criterion makes the change T2 whatever the spec says, and the diff wins when it is higher. With no spec tier, derive it from the diff. A T2 change is flagged in the report so the user knows it needs a human merge.
 
    **Size gate.** Measure the hand-written source this change adds:
    `git diff --numstat $(git merge-base origin/<base> HEAD) -- . ':(exclude,glob)**/tests/**' ':(exclude,glob)**/__tests__/**' ':(exclude,glob)**/*_test.*' ':(exclude,glob)**/*.test.*' ':(exclude,glob)**/*.spec.*' ':(exclude,glob)**/*_spec.*' ':(exclude,glob)**/test_*' ':(exclude,glob)**/*.lock' ':(exclude,glob)**/*-lock.*'`
    This compares the working tree with the point the branch left the trunk, so it counts committed and uncommitted work alike. Sum the first column and add the line counts of new untracked source files (`git status --porcelain` lists them; `git diff` does not), applying the same exclusions and skipping binaries. Leave out generated files and files that only moved. Count the changed source files too: the same command with `--name-only`, plus the untracked ones. Past roughly 1,000 added lines or ~40 changed files, check it is still one concern. One concern: carry on, and say in the report how large it is and why it stays together. More than one: stop and ask. For a single-file spec, offer "ship as-is" plus one or two concrete splits (e.g. sub-slices under `docs/specs/NNN_<name>/`), recommending "ship as-is" only when the bulk is mechanical. For a slice of a sliced feature, offer "ship as-is" and "defer these hunks to a follow-up slice". The number prompts the question and is not a cap: never split one concern to get under it.
 
-6. **Report and stop.** A reviewer needs cold context, so do not review your own work here: `/wf:pr` dispatches `wf:reviewer` (`wf-reviewer` in Codex) once the commits exist. With `--commit` or `--pr`, run the flow under Parse arguments; on a pre-commit hook failure, stop and surface the error, never bypass with `--no-verify`.
+6. **Report and stop.** A reviewer needs cold context, so do not review your own work here: `/wf:pr` dispatches an independent reviewer on the active host once the commits exist. With `--commit` or `--pr`, run the flow under Parse arguments; on a pre-commit hook failure, stop and surface the error, never bypass with `--no-verify`.
 
    Without a flag, summarize:
    - **Deliverable** - the observable result, evidence and tested revision, or the blocker, when applicable.

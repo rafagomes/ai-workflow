@@ -7,7 +7,7 @@ Verify the current UI against its Paper design references for: $ARGUMENTS
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
-**Recommended model:** Claude Code: `sonnet` (`medium`) · Copilot CLI: `gemini-4-neon` (`medium`).
+**Recommended model:** Claude Code `sonnet` medium · Codex `gpt-6.2-sol` medium · Copilot CLI `gemini-4-neon` medium. [Models and effort](../../README.md#models-and-effort)
 
 This is a fix-in-place fidelity pass: load the Paper artboards and tokens, drive the running app in a real browser, fix what differs, and re-verify. Fix what you find in the same session; a report of mismatches leaves the user to redo the work you just did. Ask only when a mismatch looks intentional or the fix changes scope.
 
@@ -37,7 +37,7 @@ Read every file the target page touches: page, components, global CSS, UI primit
 
 ## 4. Check in a real browser
 
-Take the dev server's start command and URL from the project's agent instructions (`CLAUDE.md` or `AGENTS.md`), `package.json` scripts or `Makefile`; if it is not running, start it in the background, and stop any server you started when done. If you cannot tell how to start it, ask. If the page needs authentication, ask once for test credentials or a seed route; do not guess or create accounts.
+Take the dev server's start command and URL from the project's agent instructions (`AGENTS.md`, `CLAUDE.md` or `.github/copilot-instructions.md`, as applicable), `package.json` scripts or `Makefile`; if it is not running, start it in the background, and stop any server you started when done. If you cannot tell how to start it, ask. If the page needs authentication, ask once for test credentials or a seed route; do not guess or create accounts.
 
 For each page in scope:
 

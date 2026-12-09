@@ -1,13 +1,13 @@
 ---
 name: threat-model
-description: "Create or update docs/THREAT_MODEL.md — a STRIDE-style design-level threat model with trust boundaries, attack surface, threats and mitigations. Use when the user asks for a threat model, an attack-surface analysis or a STRIDE pass, or says 'what could go wrong security-wise', 'identify the threats', 'lock this down before launch'. For reviewing a specific diff or branch, use the built-in /security-review instead."
+description: "Create or update docs/THREAT_MODEL.md — a STRIDE-style design-level threat model with trust boundaries, attack surface, threats and mitigations. Use when the user asks for a threat model, an attack-surface analysis or a STRIDE pass, or says 'what could go wrong security-wise', 'identify the threats', 'lock this down before launch'. For reviewing a specific diff or branch, use the host’s security review or a fresh security reviewer."
 argument-hint: "[focus area]"
 ---
 Create or update the threat model. Argument: $ARGUMENTS (an optional focus area; update only that part and leave the rest)
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
-**Recommended model:** Claude Code: `fable` (`high`, or `opus` `xhigh`) · Copilot CLI: `gpt-6.2-astra` (`xhigh`).
+**Recommended model:** Claude Code `opus` xhigh or `fable` high · Codex `gpt-6.2-astra` xhigh · Copilot CLI `gpt-6.2-astra` xhigh or `claude-fable-5.2` high. [Models and effort](../../README.md#models-and-effort)
 
 ## Context Gathering
 
@@ -16,7 +16,7 @@ Before interviewing, understand the system's security surface:
 1. **Check for existing docs:**
    - Read `docs/THREAT_MODEL.md` — if revising, don't start from scratch
    - Read `docs/ARCHITECTURE.md` for system structure and trust boundaries
-   - Read the project's agent instructions (`CLAUDE.md` or `AGENTS.md`) and `README.md`
+   - Read the project's agent instructions (`AGENTS.md`, `CLAUDE.md` or `.github/copilot-instructions.md`, as applicable) and `README.md`
 
 2. **Survey the codebase** for auth, input handling, data access (raw SQL vs parameterized), secrets, exposed endpoints and service exposure (`docker-compose.yml`, deployment config).
 3. Summarize what you found — "Here's what I see from a security perspective: ..."
@@ -93,4 +93,4 @@ Write to `docs/THREAT_MODEL.md`:
 2. Suggest next steps based on what exists:
    - No architecture doc? → "Define system structure with `/wf:architecture`"
    - Ready to plan the build? → "Run `/wf:roadmap`, then `/wf:spec <task>` per task (or `/wf:spec <name>` directly for one feature outside a roadmap)"
-3. Remind the user that security-sensitive PRs still need `/security-review`; this document is its input, not a substitute.
+3. Remind the user that security-sensitive PRs still need the fresh security gate described in `/wf:pr`; this document is its input, not a substitute.

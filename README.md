@@ -1,7 +1,7 @@
 <h1 align="center">AI Workflow</h1>
 
 <p align="center">
-  <strong>A spec-driven, trunk-based delivery workflow for <a href="#quick-start">Claude Code</a> and <a href="#use-with-codex">Codex</a>.</strong>
+  <strong>A spec-driven, trunk-based delivery workflow for <a href="#quick-start">Claude Code</a>, <a href="#use-with-codex">Codex</a> and <a href="#use-with-github-copilot-cli">GitHub Copilot CLI</a>.</strong>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 
 ## Quick start
 
-Install [Claude Code](https://docs.anthropic.com/en/docs/claude-code). To open PRs from either host, install [`gh`](https://cli.github.com) and run `gh auth login`.
+Install [Claude Code](https://docs.anthropic.com/en/docs/claude-code). To open PRs from any host, install [`gh`](https://cli.github.com) and run `gh auth login`.
 
 ```bash
 claude plugin marketplace add rafagomes/ai-workflow
@@ -59,11 +59,21 @@ codex plugin add wf@ai-workflow
 
 The desktop app also offers installation through `/plugins`.
 
-Before starting the session that will run `$pr`, clone this repo and run `./install.sh --codex` from the clone. It installs `wf-reviewer` and links Codex’s `AGENTS.md` (`CODEX_HOME` if set). It also links Claude Code’s global instructions and, by default in the primary profile, its settings. Existing files are backed up. See [installer options](#optional-global-conventions).
+For the named Codex reviewer and global conventions, clone this repo and run `./install.sh --codex` from the clone before starting a session. The installer creates `wf-reviewer` and links Codex’s `AGENTS.md` (`CODEX_HOME` if set). It also links Claude Code’s global instructions and, by default in the primary profile, its settings. Existing files are backed up. If the host cannot confirm the resolved reviewer comes from that installation and matches the bundled instructions, use a fresh general-purpose agent with the trusted plugin’s reviewer instructions. This also works for plugin-only installs. See [installer options](#optional-global-conventions).
 
 Start a new Codex session, review and trust the guardrail hook in `/hooks`, and run `$spec rate-limiting`, `$feature rate-limiting`, `$commit`, then `$pr`.
 
-Use `$setup-verification` and `$verify` to save and replay a flow. Autopilot requires Claude Code. In Codex, run `$feature` per task.
+Use `$setup-verification` and `$verify` to save and replay a flow. Run `$autopilot --phase 001 --dry-run` to inspect a phase before dispatching writers.
+
+## Use with GitHub Copilot CLI
+
+From your project, start Copilot with the workflow checkout loaded:
+
+```sh
+copilot --plugin-dir /absolute/path/to/ai-workflow
+```
+
+Use `copilot --plugin-dir /absolute/path/to/ai-workflow skill list` to check discovery. In the interactive session, run `/wf:feature <spec-path>` or `/wf:autopilot --phase 001 --dry-run`. Explicit-only skills such as Autopilot need the interactive slash command. Passing the same text with `copilot -p` can leave the skill unloaded. In the skill text, `/wf:<name>` refers to the corresponding installed skill on your host. Where personal workflow instructions are absent, use the plugin’s [shared conventions](dotfiles/CLAUDE.md) for risk tiers and security triggers.
 
 ## How it works
 
@@ -73,47 +83,72 @@ Start with a spec or bug report. Build and run the affected path the way a user 
 
 You control merges by default. [See the PR review and merge decisions.](docs/TRUNK_BASED_WORKFLOW.md#from-draft-to-merge)
 
+## Models and effort
+
+Choose the **Coordinator** row for the main Autopilot session. A standalone skill runs in your current session. The Skills tables below identify its recommended role. Starting a skill does not switch your main model. Select it in the host’s model picker before invoking the skill. For example, start Claude Code with `claude --model opus --effort high`, select Astra and high effort in Codex’s `/model` picker, or start Copilot with `copilot --model gemini-4-neon --reasoning-effort high`. Include `--plugin-dir` when loading a local checkout in Copilot.
+
+| Role | Claude Code | Codex | Copilot CLI |
+|---|---|---|---|
+| Coordinator | Opus high | Astra high | Neon high |
+| Planning | Opus high | Astra high | Neon high |
+| Architecture | Fable high or Opus high | Astra high | Astra high |
+| Spec | Opus high | Sol high | Neon high |
+| Implementation | Sonnet medium | Sol high | Sol high |
+| High-risk implementation | Opus medium | Astra high | Neon high |
+| Diagnosis | Opus medium | Astra high | Neon high |
+| Routine | Sonnet medium | Sol medium | Sol medium |
+| Visual verification | Sonnet medium | Sol medium | Neon medium |
+| PR drafting | Sonnet medium | Sol medium | Neon medium |
+| Independent review | Opus xhigh | Astra xhigh | Opus xhigh for GPT/Gemini writers, Astra xhigh for Claude writers |
+| Security | Opus xhigh or Fable high | Astra xhigh | Astra xhigh or Fable high |
+
+Astra and Sol denote `gpt-6.2-astra` and `gpt-6.2-sol`. Neon denotes `gemini-4-neon`. Claude Code uses its Opus, Sonnet and Fable aliases. Copilot’s Opus and Fable recommendations refer to `claude-opus-5.5` and `claude-fable-5.2` when offered by your account.
+
+Use the strongest available reasoning model for high-risk writing, independent review and security. Use a balanced coding model for routine implementation. Select an available equivalent and its closest supported effort when the preferred setting is unavailable. Record substitutions and identify inherited or unknown settings. A model substitution still requires a fresh reviewer. [Copilot model selection](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference) · [OpenAI reasoning effort](https://developers.openai.com/api/docs/guides/reasoning)
+
 ## Skills
 
 ### Plan
 
-| Skill | Produces |
-|---|---|
-| `/wf:prd` | `docs/PRD.md` — an interview-driven product requirements document |
-| `/wf:architecture` | `docs/ARCHITECTURE.md` — the system (components, data flow, stack, deployment) and how it is engineered (testing strategy, replayable user flows, dev environment, CI/CD) |
-| `/wf:threat-model` | `docs/THREAT_MODEL.md` — a STRIDE-style threat model |
-| `/wf:adr [title]` | `docs/adr/NNNN-<slug>.md` — an architecture decision record |
-| `/wf:roadmap` | `docs/roadmap/NNN_<phase>.md` — a phased roadmap, one file per phase. Asks whether to file GitHub milestones and issues and, once the roadmap is on the trunk branch, hands off to `/wf:issues` |
-| `/wf:spec <feature>` | `docs/specs/NNN_<feature>.md` — a spec with verification criteria and replayable acceptance scenarios for observable behavior, sliced when it is more than one concern (the check triggers at ~1,000 source lines or ~40 files); each slice carries a risk tier |
-| `/wf:issues <roadmap or spec>` | GitHub milestones and issues — one milestone per phase, one issue per task or slice, with the execution waves planned (what can run in parallel) and shared-file sequencing flagged |
+| Skill | Model role | Produces |
+|---|---|---|
+| [`/wf:prd`](skills/prd/SKILL.md) | Planning | `docs/PRD.md` — an interview-driven product requirements document |
+| [`/wf:architecture`](skills/architecture/SKILL.md) | Architecture | `docs/ARCHITECTURE.md` — the system (components, data flow, stack, deployment) and how it is engineered (testing strategy, replayable user flows, dev environment, CI/CD) |
+| [`/wf:threat-model`](skills/threat-model/SKILL.md) | Security | `docs/THREAT_MODEL.md` — a STRIDE-style threat model |
+| [`/wf:adr [title]`](skills/adr/SKILL.md) | Planning | `docs/adr/NNNN-<slug>.md` — an architecture decision record |
+| [`/wf:roadmap`](skills/roadmap/SKILL.md) | Planning | `docs/roadmap/NNN_<phase>.md` — a phased roadmap, one file per phase. Asks whether to file GitHub milestones and issues and, once the roadmap is on the trunk branch, hands off to `/wf:issues` |
+| [`/wf:spec <feature>`](skills/spec/SKILL.md) | Spec | `docs/specs/NNN_<feature>.md` — a spec with verification criteria and replayable acceptance scenarios for observable behavior, sliced when it is more than one concern (the check triggers at ~1,000 source lines or ~40 files); each slice carries a risk tier |
+| [`/wf:issues <roadmap or spec>`](skills/issues/SKILL.md) | Routine | GitHub milestones and issues — one milestone per phase, one issue per task or slice, with the execution waves planned (what can run in parallel) and shared-file sequencing flagged |
 
 ### Design
 
-| Skill | Does |
-|---|---|
-| `/wf:design [flow]` | Design system, brand guide and screens in Paper (needs the Paper MCP) |
-| `/wf:verify-design [page]` | Diffs the running UI against the Paper artboards in a real browser, fixes mismatches, and records evidence for the changed flow (needs the Paper and Playwright MCPs) |
+| Skill | Model role | Does |
+|---|---|---|
+| [`/wf:design [flow]`](skills/design/SKILL.md) | Planning | Design system, brand guide and screens in Paper (needs the Paper MCP) |
+| [`/wf:verify-design [page]`](skills/verify-design/SKILL.md) | Visual verification | Diffs the running UI against the Paper artboards in a real browser, fixes mismatches, and records evidence for the changed flow (needs the Paper and Playwright MCPs) |
 
 ### Build
 
-| Skill | Does |
-|---|---|
-| `/wf:feature <spec>` | Implements one spec or slice with focused tests, replays the relevant user path, runs checks, and stops at the working tree. `--commit` also commits; `--pr` also opens the PR and runs its review |
-| `/wf:fix <description or issue>` | Root-cause diagnosis, minimal fix, and evidence the reported scenario now passes |
-| `/wf:setup-verification [flow]` | Runs one user flow with existing tools, then adds the proven replay recipe to the project’s docs for reuse |
-| `/wf:verify <spec or flow>` | Replays the decisive scenario through the user’s real entry point and reports `PASS`, `FAIL`, or `BLOCKED` with evidence |
-| `/wf:autopilot [roadmap or phase file]` | Delivers a roadmap, a phase (`--phase <NNN>`) or a GitHub milestone (`--milestone <N>`): each task is developed in a worktree, verified through the real entry point, and reviewed in a fresh context. Authorized merges are pinned to the reviewed PR head and require a repository-enforced target. T2 (high-risk) PRs are parked for your merge; `--supervised` leaves every PR open for you; `--dry-run` prints the plan. Schedules a one-shot resume after a usage-limit reset. Runs only when you type it |
-| `/wf:new-project <name> [stack]` | Scaffolds a new repo: `CLAUDE.md` with the real commands, Makefile with lint and test targets, lint-on-edit hook, secret-scanning pre-commit, a free GitHub Actions CI workflow, docs skeleton. Refuses a non-empty directory unless you confirm. Runs only when you type it |
+| Skill | Model role | Does |
+|---|---|---|
+| [`/wf:feature <spec>`](skills/feature/SKILL.md) | Implementation · High-risk implementation for T2 | Implements one spec or slice with focused tests, replays the relevant user path, runs checks, and stops at the working tree. `--commit` also commits; `--pr` also opens the PR and runs its review |
+| [`/wf:fix <description or issue>`](skills/fix/SKILL.md) | Diagnosis | Root-cause diagnosis, minimal fix, and evidence the reported scenario now passes |
+| [`/wf:setup-verification [flow]`](skills/setup-verification/SKILL.md) | Routine | Runs one user flow with existing tools, then adds the proven replay recipe to the project’s docs for reuse |
+| [`/wf:verify <spec or flow>`](skills/verify/SKILL.md) | Routine | Replays the decisive scenario through the user’s real entry point and reports `PASS`, `FAIL`, or `BLOCKED` with evidence |
+| [`/wf:autopilot [roadmap or phase file]`](skills/autopilot/SKILL.md) | Coordinator | Delivers a roadmap, a phase (`--phase <NNN>`) or a GitHub milestone (`--milestone <N>`): each task is developed in a worktree, verified through the real entry point, and reviewed in a fresh context. Authorized merges are pinned to the reviewed PR head and require a repository-enforced target. T2 (high-risk) PRs are parked for your merge; `--supervised` leaves every PR open for you; `--dry-run` prints the plan. Checkpoints progress and schedules a resume when the host supports it. Runs only when you type it |
+| [`/wf:new-project <name> [stack]`](skills/new-project/SKILL.md) | Routine | Scaffolds a new repo: `CLAUDE.md` importing a shared `AGENTS.md` with the real commands, Makefile with lint and test targets, Claude lint-on-edit hook, secret-scanning pre-commit, a free GitHub Actions CI workflow, docs skeleton. Refuses a non-empty directory unless you confirm. Runs only when you type it |
 
 ### Ship
 
-| Skill | Does |
-|---|---|
-| `/wf:commit` | Splits the working tree into logical conventional commits. Local only |
-| `/wf:pr [--draft] [--no-review]` | Opens a draft with the deliverable evidence. A fresh reviewer checks the current head and replays the flow when risk or evidence warrants it. Marks the reviewed head ready after findings are resolved |
+| Skill | Model role | Does |
+|---|---|---|
+| [`/wf:commit`](skills/commit/SKILL.md) | Routine | Splits the working tree into logical conventional commits. Local only |
+| [`/wf:pr [--draft] [--no-review]`](skills/pr/SKILL.md) | PR drafting → Independent review → Security when triggered | Opens a draft with the deliverable evidence. A fresh reviewer checks the current head and replays the flow when risk or evidence warrants it. Marks the reviewed head ready after findings are resolved |
 
 > [!NOTE]
-> There is no review skill. To review someone else's branch or PR, use Claude Code's built-in `/code-review`; for a security pass, the built-in `/security-review`.
+> There is no review skill. To review someone else's branch or PR, use a fresh agent with the [reviewer instructions](agents/reviewer.md). Claude Code also provides `/code-review` and `/security-review`.
+
+The optional [Rlabs brand design skill](extras/skills/rlabs-design/SKILL.md) uses the Planning role.
 
 ## Pick your path
 
@@ -214,7 +249,7 @@ ai-workflow/
 │   └── marketplace.json       # Lets this repo be added as a marketplace
 ├── .codex-plugin/plugin.json  # The wf plugin manifest for Codex
 ├── .agents/plugins/marketplace.json  # Lets this repo be added as a Codex marketplace
-├── skills/<name>/SKILL.md     # The 17 skills
+├── skills/<name>/SKILL.md     # The 17 cross-platform workflow skills
 ├── skills/<name>/agents/openai.yaml  # Codex invocation policy for explicit-only skills
 ├── skills/<name>/references/  # Templates and per-stack detail a skill reads only when needed
 ├── agents/reviewer.md         # The reviewer agent

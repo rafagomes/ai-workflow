@@ -14,17 +14,6 @@ from pathlib import Path
 ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
 errors = []
 
-AGY_ALLOWED_KEYS = {
-    "name",
-    "displayName",
-    "description",
-    "logo",
-    "suggestedPrompts",
-    "author",
-    "homepage",
-    "repository",
-    "disabled",
-}
 GEMINI_MODELS = ("gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen")
 
 
@@ -95,47 +84,23 @@ def check_gemini_extension():
             err(f"gemini-extension.json: contextFileName '{ctx}' does not resolve to a file inside the repo")
 
 
-def check_antigravity_plugin():
-    path = ROOT / ".antigravity-plugin" / "plugin.json"
-    if not path.is_file():
-        err(".antigravity-plugin/plugin.json: missing")
-        return
-    data = load_json(path)
-    if not data:
-        return
-    need_str(data, ["name", "description"], ".antigravity-plugin/plugin.json")
-    if data.get("name") and data["name"] != "wf":
-        err(f".antigravity-plugin/plugin.json: expected name 'wf', got '{data['name']}'")
-    if "version" in data:
-        err(".antigravity-plugin/plugin.json: must not set 'version' (the version lives in CHANGELOG.md)")
-    unknown = set(data.keys()) - AGY_ALLOWED_KEYS
-    if unknown:
-        err(f".antigravity-plugin/plugin.json: unsupported top-level keys: {sorted(unknown)}")
-    prompts = data.get("suggestedPrompts")
-    if prompts is not None:
-        if not isinstance(prompts, list) or not (1 <= len(prompts) <= 3) or not all(
-            isinstance(p, str) and p.strip() for p in prompts
-        ):
-            err(".antigravity-plugin/plugin.json: suggestedPrompts must be a list of 1-3 non-empty strings")
-
-
 def check_hooks():
-    agy_hooks = ROOT / "hooks.json"
+    agy_hooks = ROOT / "hooks" / "antigravity-hooks.json"
     if not agy_hooks.is_file():
-        err("hooks.json: missing")
+        err("hooks/antigravity-hooks.json: missing")
     else:
         data = load_json(agy_hooks)
         if data is not None:
             guard = data.get("wf-guard")
             if not isinstance(guard, dict) or not isinstance(guard.get("PreToolUse"), list) or not guard["PreToolUse"]:
-                err("hooks.json: must define wf-guard.PreToolUse")
+                err("hooks/antigravity-hooks.json: must define wf-guard.PreToolUse")
             else:
                 entry = guard["PreToolUse"][0]
                 matcher = entry.get("matcher") if isinstance(entry, dict) else None
                 hooks = entry.get("hooks") if isinstance(entry, dict) else None
                 cmd = hooks[0].get("command") if isinstance(hooks, list) and hooks and isinstance(hooks[0], dict) else ""
-                if matcher != "run_command" or "./hooks/guard.sh" not in str(cmd):
-                    err("hooks.json: wf-guard.PreToolUse[0] must match 'run_command' and invoke ./hooks/guard.sh")
+                if matcher != "run_command" or "$HOME/.gemini/config/wf/hooks/guard.sh" not in str(cmd):
+                    err("hooks/antigravity-hooks.json: wf-guard.PreToolUse[0] must match 'run_command' and invoke $HOME/.gemini/config/wf/hooks/guard.sh")
 
     gem_hooks = ROOT / "hooks" / "gemini-hooks.json"
     if not gem_hooks.is_file():
@@ -151,8 +116,8 @@ def check_hooks():
                 matcher = entry.get("matcher") if isinstance(entry, dict) else None
                 hooks = entry.get("hooks") if isinstance(entry, dict) else None
                 cmd = hooks[0].get("command") if isinstance(hooks, list) and hooks and isinstance(hooks[0], dict) else ""
-                if matcher != "run_shell_command" or "hooks/guard.sh" not in str(cmd):
-                    err("hooks/gemini-hooks.json: hooks.BeforeTool[0] must match 'run_shell_command' and invoke hooks/guard.sh")
+                if matcher != "run_shell_command" or "$HOME/.gemini/extensions/wf/hooks/guard.sh" not in str(cmd):
+                    err("hooks/gemini-hooks.json: hooks.BeforeTool[0] must match 'run_shell_command' and invoke $HOME/.gemini/extensions/wf/hooks/guard.sh")
 
 
 def check_commands_and_skills():
@@ -195,7 +160,8 @@ def check_commands_and_skills():
     all_skills = list(skills) + sorted((ROOT / "extras" / "skills").glob("*/SKILL.md"))
     for s in all_skills:
         rel = str(s.relative_to(ROOT))
-        lines = s.read_text(encoding="utf-8").splitlines()
+        text = s.read_text(encoding="utf-8")
+        lines = text.splitlines()
         rec_lines = [line for line in lines if "**Recommended model:**" in line]
         if not rec_lines:
             err(f"{rel}: missing '**Recommended model:**' line")
@@ -203,11 +169,14 @@ def check_commands_and_skills():
         rec = rec_lines[0]
         if "Gemini" not in rec or not any(m in rec for m in GEMINI_MODELS):
             err(f"{rel}: '**Recommended model:**' must include a Gemini 4 model ({', '.join(GEMINI_MODELS)})")
+        if s in skills:
+            m = re.match(r"---\r?\n.*?\r?\n---\r?\n(.*)", text, re.DOTALL)
+            if m and len(m.group(1).encode("utf-8")) > 24000:
+                err(f"{rel}: body exceeds 24,000 bytes ({len(m.group(1).encode('utf-8'))} bytes; Antigravity truncates past 24,000)")
 
 
 def main():
     check_gemini_extension()
-    check_antigravity_plugin()
     check_hooks()
     check_commands_and_skills()
 

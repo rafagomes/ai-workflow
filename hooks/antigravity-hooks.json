@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ./hooks/guard.sh",
+            "command": "bash \"$HOME/.gemini/config/wf/hooks/guard.sh\"",
             "timeout": 10
           }
         ]

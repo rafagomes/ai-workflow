@@ -7,7 +7,7 @@
           {
             "name": "wf-guard",
             "type": "command",
-            "command": "bash \"${GEMINI_EXTENSION_PATH}/hooks/guard.sh\"",
+            "command": "bash \"$HOME/.gemini/extensions/wf/hooks/guard.sh\"",
             "timeout": 10000
           }
         ]

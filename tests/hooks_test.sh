@@ -404,14 +404,15 @@ if command -v jq >/dev/null 2>&1; then
     # shellcheck disable=SC2016 # the literal ${CLAUDE_PLUGIN_ROOT} is what we look for
     if [ "$mt" = Bash ] && [[ "$cmd" == *'${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh'* ]]; then ok; else fail "hooks.json should run guard.sh on Bash (got $mt, $cmd)"; fi
 
-    agy_cmd="$(jq -r '.["wf-guard"].PreToolUse[0].hooks[0].command' "$REPO/hooks.json")"
-    agy_mt="$(jq -r '.["wf-guard"].PreToolUse[0].matcher' "$REPO/hooks.json")"
-    if [ "$agy_mt" = run_command ] && [[ "$agy_cmd" == *'./hooks/guard.sh'* ]]; then ok; else fail "root hooks.json should run guard.sh on run_command (got $agy_mt, $agy_cmd)"; fi
+    agy_cmd="$(jq -r '.["wf-guard"].PreToolUse[0].hooks[0].command' "$REPO/hooks/antigravity-hooks.json")"
+    agy_mt="$(jq -r '.["wf-guard"].PreToolUse[0].matcher' "$REPO/hooks/antigravity-hooks.json")"
+    # shellcheck disable=SC2016 # the literal $HOME/.gemini/config/wf/hooks/guard.sh is what we look for
+    if [ "$agy_mt" = run_command ] && [[ "$agy_cmd" == *'$HOME/.gemini/config/wf/hooks/guard.sh'* ]]; then ok; else fail "antigravity-hooks.json should run guard.sh on run_command (got $agy_mt, $agy_cmd)"; fi
 
     gem_cmd="$(jq -r '.hooks.BeforeTool[0].hooks[0].command' "$REPO/hooks/gemini-hooks.json")"
     gem_mt="$(jq -r '.hooks.BeforeTool[0].matcher' "$REPO/hooks/gemini-hooks.json")"
-    # shellcheck disable=SC2016 # the literal ${GEMINI_EXTENSION_PATH} is what we look for
-    if [ "$gem_mt" = run_shell_command ] && [[ "$gem_cmd" == *'${GEMINI_EXTENSION_PATH}/hooks/guard.sh'* ]]; then ok; else fail "gemini-hooks.json should run guard.sh on run_shell_command (got $gem_mt, $gem_cmd)"; fi
+    # shellcheck disable=SC2016 # the literal $HOME/.gemini/extensions/wf/hooks/guard.sh is what we look for
+    if [ "$gem_mt" = run_shell_command ] && [[ "$gem_cmd" == *'$HOME/.gemini/extensions/wf/hooks/guard.sh'* ]]; then ok; else fail "gemini-hooks.json should run guard.sh on run_shell_command (got $gem_mt, $gem_cmd)"; fi
 fi
 
 # --- Gemini CLI payloads (tool_name=run_shell_command, tool_input.command or args.command)

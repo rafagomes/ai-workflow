@@ -87,15 +87,23 @@ gemini extensions link /absolute/path/to/ai-workflow
 
 This loads all 17 workflow skills (`skills/`), `/wf:<name>` slash command wrappers (`commands/wf/*.toml`), and the shared conventions (`dotfiles/CLAUDE.md` via `contextFileName`).
 
-To enable the optional `BeforeTool` guardrail hook on `run_shell_command`, merge [`hooks/gemini-hooks.json`](hooks/gemini-hooks.json) into `~/.gemini/settings.json` (or `.gemini/settings.json`), keeping [`hooks/hooks.json`](hooks/hooks.json) untouched for Claude Code and Codex manifest validation.
+To enable the optional `BeforeTool` guardrail hook on `run_shell_command`, merge [`hooks/gemini-hooks.json`](hooks/gemini-hooks.json) into `~/.gemini/settings.json` (or `.gemini/settings.json`), keeping [`hooks/hooks.json`](hooks/hooks.json) untouched for Claude Code and Codex manifest validation. It invokes `$HOME/.gemini/extensions/wf/hooks/guard.sh`, which works for both `gemini extensions install` and `gemini extensions link` (update the path if your extension directory differs).
 
 In an interactive session, run `/wf:spec rate-limiting`, `/wf:feature rate-limiting`, `/wf:commit`, `/wf:pr`, or `/wf:autopilot --phase 001 --dry-run`. For `/wf:pr` and `/wf:autopilot`, dispatch a fresh subagent or separate `gemini` session with the loaded extension's [reviewer instructions](agents/reviewer.md) and the **Independent review** model below.
 
 ## Use with Antigravity
 
-Load the repository as a native Antigravity plugin (`.antigravity-plugin/plugin.json`, `skills/`, root [`hooks.json`](hooks.json)) by linking or cloning it into `~/.gemini/config/plugins/wf`, registering it in `.agents/plugins.json`, or installing it via `agy plugin install /absolute/path/to/ai-workflow`.
+Clone or symlink this repository to `~/.gemini/config/wf` (or point `.agents/skills.json` at a project-local path) and register its `skills/` directory in `~/.gemini/config/skills.json`:
 
-Root [`hooks.json`](hooks.json) activates the `PreToolUse` guardrail on `run_command` automatically. Skills reference [`dotfiles/CLAUDE.md`](dotfiles/CLAUDE.md) for shared conventions; you can also symlink it to `~/.gemini/config/GEMINI.md` or `.agents/rules/` if you want those rules loaded in every session. For `/wf:pr` and `/wf:autopilot`, use `invoke_subagent` with fresh context (and `send_message` to resume writers) using the loaded plugin's [reviewer instructions](agents/reviewer.md).
+```json
+{
+  "entries": [
+    { "path": "~/.gemini/config/wf/skills" }
+  ]
+}
+```
+
+To enable the optional `PreToolUse` guardrail hook on `run_command`, merge [`hooks/antigravity-hooks.json`](hooks/antigravity-hooks.json) into `~/.gemini/config/hooks.json` (or `.agents/hooks.json`); it runs `$HOME/.gemini/config/wf/hooks/guard.sh`. Skills reference [`dotfiles/CLAUDE.md`](dotfiles/CLAUDE.md) for shared conventions; you can also symlink it to `~/.gemini/config/GEMINI.md`, `.agents/GEMINI.md`, or `.agents/AGENTS.md` if you want those rules loaded in every session (plain Markdown without frontmatter is not loaded from `.agents/rules/`). For `/wf:pr` and `/wf:autopilot`, use `invoke_subagent` with fresh context (and `send_message` to resume writers) using the loaded [reviewer instructions](agents/reviewer.md).
 
 ## How it works
 
@@ -271,15 +279,13 @@ ai-workflow/
 │   └── marketplace.json       # Lets this repo be added as a marketplace
 ├── .codex-plugin/plugin.json  # The wf plugin manifest for Codex
 ├── .agents/plugins/marketplace.json  # Lets this repo be added as a Codex marketplace
-├── .antigravity-plugin/plugin.json   # The wf plugin manifest for Antigravity
 ├── gemini-extension.json      # The wf extension manifest for Gemini CLI
 ├── commands/wf/<name>.toml    # Gemini CLI /wf:<name> command wrappers for the 17 skills
 ├── skills/<name>/SKILL.md     # The 17 cross-platform workflow skills
 ├── skills/<name>/agents/openai.yaml  # Codex invocation policy for explicit-only skills
 ├── skills/<name>/references/  # Templates and per-stack detail a skill reads only when needed
 ├── agents/reviewer.md         # The reviewer agent
-├── hooks.json                 # Antigravity PreToolUse guardrail hook config
-├── hooks/                     # Claude/Codex hooks.json, Gemini CLI gemini-hooks.json, and guard.sh
+├── hooks/                     # Claude/Codex hooks.json, Gemini CLI gemini-hooks.json, Antigravity antigravity-hooks.json, and guard.sh
 ├── dotfiles/CLAUDE.md         # Global conventions (symlinked to ~/.claude/CLAUDE.md)
 ├── settings.example.json      # Seed for your untracked settings.json
 ├── install.sh / uninstall.sh  # Symlink the two personal files above (--codex: AGENTS.md and the Codex reviewer agent)

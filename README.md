@@ -1,7 +1,7 @@
 <h1 align="center">AI Workflow</h1>
 
 <p align="center">
-  <strong>A spec-driven, trunk-based delivery workflow for <a href="#quick-start">Claude Code</a>, <a href="#use-with-codex">Codex</a> and <a href="#use-with-github-copilot-cli">GitHub Copilot CLI</a>.</strong>
+  <strong>A spec-driven, trunk-based delivery workflow for <a href="#quick-start">Claude Code</a>, <a href="#use-with-codex">Codex</a>, <a href="#use-with-github-copilot-cli">GitHub Copilot CLI</a>, <a href="#use-with-gemini-cli">Gemini CLI</a> and <a href="#use-with-antigravity">Antigravity</a>.</strong>
 </p>
 
 <p align="center">
@@ -75,6 +75,28 @@ copilot --plugin-dir /absolute/path/to/ai-workflow
 
 Use `copilot --plugin-dir /absolute/path/to/ai-workflow skill list` to check discovery. In the interactive session, run `/wf:feature <spec-path>` or `/wf:autopilot --phase 001 --dry-run`. Explicit-only skills such as Autopilot need the interactive slash command. Passing the same text with `copilot -p` can leave the skill unloaded. In the skill text, `/wf:<name>` refers to the corresponding installed skill on your host. Where personal workflow instructions are absent, use the plugin’s [shared conventions](dotfiles/CLAUDE.md) for risk tiers and security triggers.
 
+## Use with Gemini CLI
+
+Install the extension in [Gemini CLI](https://geminicli.com) from GitHub or a local clone:
+
+```bash
+gemini extensions install https://github.com/rafagomes/ai-workflow
+# or, from a local clone:
+gemini extensions link /absolute/path/to/ai-workflow
+```
+
+This loads all 17 workflow skills (`skills/`), `/wf:<name>` slash command wrappers (`commands/wf/*.toml`), and the shared conventions (`dotfiles/CLAUDE.md` via `contextFileName`).
+
+To enable the optional `BeforeTool` guardrail hook on `run_shell_command`, merge [`hooks/gemini-hooks.json`](hooks/gemini-hooks.json) into `~/.gemini/settings.json` (or `.gemini/settings.json`), keeping [`hooks/hooks.json`](hooks/hooks.json) untouched for Claude Code and Codex manifest validation.
+
+In an interactive session, run `/wf:spec rate-limiting`, `/wf:feature rate-limiting`, `/wf:commit`, `/wf:pr`, or `/wf:autopilot --phase 001 --dry-run`. For `/wf:pr` and `/wf:autopilot`, dispatch a fresh subagent or separate `gemini` session with the loaded extension's [reviewer instructions](agents/reviewer.md) and the **Independent review** model below.
+
+## Use with Antigravity
+
+Load the repository as a native Antigravity plugin (`.antigravity-plugin/plugin.json`, `skills/`, root [`hooks.json`](hooks.json)) by linking or cloning it into `~/.gemini/config/plugins/wf`, registering it in `.agents/plugins.json`, or installing it via `agy plugin install /absolute/path/to/ai-workflow`.
+
+Root [`hooks.json`](hooks.json) activates the `PreToolUse` guardrail on `run_command` automatically. Skills reference [`dotfiles/CLAUDE.md`](dotfiles/CLAUDE.md) for shared conventions; you can also symlink it to `~/.gemini/config/GEMINI.md` or `.agents/rules/` if you want those rules loaded in every session. For `/wf:pr` and `/wf:autopilot`, use `invoke_subagent` with fresh context (and `send_message` to resume writers) using the loaded plugin's [reviewer instructions](agents/reviewer.md).
+
 ## How it works
 
 Start with a spec or bug report. Build and run the affected path the way a user would. A fresh reviewer checks the committed revision before the draft PR becomes ready.
@@ -85,24 +107,24 @@ You control merges by default. [See the PR review and merge decisions.](docs/TRU
 
 ## Models and effort
 
-Choose the **Coordinator** row for the main Autopilot session. A standalone skill runs in your current session. The Skills tables below identify its recommended role. Starting a skill does not switch your main model. Select it in the host’s model picker before invoking the skill. For example, start Claude Code with `claude --model opus --effort high`, select Astra and high effort in Codex’s `/model` picker, or start Copilot with `copilot --model gemini-4-neon --reasoning-effort high`. Include `--plugin-dir` when loading a local checkout in Copilot.
+Choose the **Coordinator** row for the main Autopilot session. A standalone skill runs in your current session. The Skills tables below identify its recommended role. Starting a skill does not switch your main model. Select it in the host’s model picker before invoking the skill. For example, start Claude Code with `claude --model opus --effort high`, select Astra and high effort in Codex’s `/model` picker, start Copilot with `copilot --model gemini-4-neon --reasoning-effort high` (including `--plugin-dir` when loading a local checkout), or start Gemini CLI / Antigravity with `gemini --model gemini-4-neon` or `agy --model gemini-4-neon` (or `/model`).
 
-| Role | Claude Code | Codex | Copilot CLI |
-|---|---|---|---|
-| Coordinator | Opus high | Astra high | Neon high |
-| Planning | Opus high | Astra high | Neon high |
-| Architecture | Fable high or Opus high | Astra high | Astra high |
-| Spec | Opus high | Sol high | Neon high |
-| Implementation | Sonnet medium | Sol high | Sol high |
-| High-risk implementation | Opus medium | Astra high | Neon high |
-| Diagnosis | Opus medium | Astra high | Neon high |
-| Routine | Sonnet medium | Sol medium | Sol medium |
-| Visual verification | Sonnet medium | Sol medium | Neon medium |
-| PR drafting | Sonnet medium | Sol medium | Neon medium |
-| Independent review | Opus xhigh | Astra xhigh | Opus xhigh for GPT/Gemini writers, Astra xhigh for Claude writers |
-| Security | Opus xhigh or Fable high | Astra xhigh | Astra xhigh or Fable high |
+| Role | Claude Code | Codex | Copilot CLI | Gemini CLI & Antigravity |
+|---|---|---|---|---|
+| Coordinator | Opus high | Astra high | Neon high | Neon high |
+| Planning | Opus high | Astra high | Neon high | Neon high |
+| Architecture | Fable high or Opus high | Astra high | Astra high | Carbon high |
+| Spec | Opus high | Sol high | Neon high | Neon high |
+| Implementation | Sonnet medium | Sol high | Sol high | Hydrogen high |
+| High-risk implementation | Opus medium | Astra high | Neon high | Neon high |
+| Diagnosis | Opus medium | Astra high | Neon high | Neon high |
+| Routine | Sonnet medium | Sol medium | Sol medium | Hydrogen medium |
+| Visual verification | Sonnet medium | Sol medium | Neon medium | Hydrogen medium |
+| PR drafting | Sonnet medium | Sol medium | Neon medium | Hydrogen medium |
+| Independent review | Opus xhigh | Astra xhigh | Opus xhigh for GPT/Gemini writers, Astra xhigh for Claude writers | Carbon high |
+| Security | Opus xhigh or Fable high | Astra xhigh | Astra xhigh or Fable high | Carbon high |
 
-Astra and Sol denote `gpt-6.2-astra` and `gpt-6.2-sol`. Neon denotes `gemini-4-neon`. Claude Code uses its Opus, Sonnet and Fable aliases. Copilot’s Opus and Fable recommendations refer to `claude-opus-5.5` and `claude-fable-5.2` when offered by your account.
+Astra and Sol denote `gpt-6.2-astra` and `gpt-6.2-sol`. Carbon, Neon and Hydrogen denote `gemini-4-carbon`, `gemini-4-neon` and `gemini-4-hydrogen` with their `thinking_level` (`high` or `medium`); when `gemini-4-carbon` is unavailable on your tier, substitute `gemini-4-neon` at `xhigh`. Claude Code uses its Opus, Sonnet and Fable aliases. Copilot’s Opus and Fable recommendations refer to `claude-opus-5.5` and `claude-fable-5.2` when offered by your account.
 
 Use the strongest available reasoning model for high-risk writing, independent review and security. Use a balanced coding model for routine implementation. Select an available equivalent and its closest supported effort when the preferred setting is unavailable. Record substitutions and identify inherited or unknown settings. A model substitution still requires a fresh reviewer. [Copilot model selection](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference) · [OpenAI reasoning effort](https://developers.openai.com/api/docs/guides/reasoning)
 
@@ -249,18 +271,22 @@ ai-workflow/
 │   └── marketplace.json       # Lets this repo be added as a marketplace
 ├── .codex-plugin/plugin.json  # The wf plugin manifest for Codex
 ├── .agents/plugins/marketplace.json  # Lets this repo be added as a Codex marketplace
+├── .antigravity-plugin/plugin.json   # The wf plugin manifest for Antigravity
+├── gemini-extension.json      # The wf extension manifest for Gemini CLI
+├── commands/wf/<name>.toml    # Gemini CLI /wf:<name> command wrappers for the 17 skills
 ├── skills/<name>/SKILL.md     # The 17 cross-platform workflow skills
 ├── skills/<name>/agents/openai.yaml  # Codex invocation policy for explicit-only skills
 ├── skills/<name>/references/  # Templates and per-stack detail a skill reads only when needed
 ├── agents/reviewer.md         # The reviewer agent
-├── hooks/                     # Guardrail hook: hooks.json and guard.sh
+├── hooks.json                 # Antigravity PreToolUse guardrail hook config
+├── hooks/                     # Claude/Codex hooks.json, Gemini CLI gemini-hooks.json, and guard.sh
 ├── dotfiles/CLAUDE.md         # Global conventions (symlinked to ~/.claude/CLAUDE.md)
 ├── settings.example.json      # Seed for your untracked settings.json
 ├── install.sh / uninstall.sh  # Symlink the two personal files above (--codex: AGENTS.md and the Codex reviewer agent)
 ├── extras/                    # Opt-in personal skills (./install.sh --extra)
 ├── evals/                     # Local-only plugin eval cases (docs/SKILL_QUALITY.md); never run in CI
 ├── CLAUDE.md                  # Rules for working IN this repo (not installed)
-├── tests/                     # Offline CI checks and the local pr_ready_test.sh regression
+├── tests/                     # Offline CI checks (install, hooks, check_codex.py, check_gemini.py, check_links.py) and pr_ready_test.sh
 ├── .github/                   # workflows/ci.yml, issue templates, PR template
 └── docs/
     ├── assets/                 # SVG workflow diagrams

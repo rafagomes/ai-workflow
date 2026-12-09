@@ -43,7 +43,7 @@ claude plugin validate .
 claude --plugin-dir .
 ```
 
-Skills and agents are discovered from `skills/` and `agents/`; nothing needs registering. `install.sh` and `uninstall.sh` only handle the global `CLAUDE.md` and `settings.json`, plus, with `--codex`, `~/.codex/AGENTS.md` and the generated `wf-reviewer` agent. Codex reads the same `skills/` through `.codex-plugin/plugin.json` and `.agents/plugins/marketplace.json`; a skill that sets `disable-model-invocation: true` needs an `agents/openai.yaml` with `allow_implicit_invocation: false`.
+Skills and agents are discovered from `skills/` and `agents/`; nothing needs registering. `install.sh` and `uninstall.sh` only handle the global `CLAUDE.md` and `settings.json`, plus, with `--codex`, `~/.codex/AGENTS.md` and the generated `wf-reviewer` agent. Codex reads the same `skills/` through `.codex-plugin/plugin.json` and `.agents/plugins/marketplace.json`; a skill that sets `disable-model-invocation: true` needs an `agents/openai.yaml` with `allow_implicit_invocation: false`. Gemini CLI reads `gemini-extension.json`, `commands/wf/*.toml`, and `hooks/gemini-hooks.json`; Antigravity reads `.antigravity-plugin/plugin.json` and root `hooks.json`.
 
 #### CI
 
@@ -56,6 +56,7 @@ Skills and agents are discovered from `skills/` and `agents/`; nothing needs reg
 | `installer` | `install.sh` and `uninstall.sh`, against a throwaway `HOME` and `CLAUDE_DIR` | `bash tests/install_test.sh` |
 | `hooks` | The guardrail hook (`hooks/guard.sh`) against JSON fixtures | `bash tests/hooks_test.sh` |
 | `codex` | The Codex manifest, marketplace, every `SKILL.md` frontmatter and every `agents/openai.yaml` (offline, standard library only) | `python3 -I tests/check_codex.py` |
+| `gemini` | The Gemini CLI and Antigravity manifests, hooks, `commands/wf/*.toml` wrappers, and Gemini model guidance (offline, standard library only) | `python3 -I tests/check_gemini.py` |
 | `links` | Relative links and anchors in tracked Markdown (external URLs are not checked) | `python3 -I tests/check_links.py` |
 
 The guardrail hook (`hooks/guard.sh`) is a heuristic on raw text, not a shell parser: quotes, backslashes, backticks and parentheses become spaces, commands split at `;`, `&`, `|` and newlines (a segment with an unbalanced quote is joined to the next), and every word `git` or `gh` in a segment is read as a command. Quoting cannot hide a command, so the hook fails closed, and any text that literally contains a forbidden command is blocked too, in a commit or PR body, an `echo` or `grep` string or a heredoc. Workarounds: `git commit -F <file>`, `gh pr create` or `gh pr comment` with `--body-file <file>`, or `WF_GUARD=off` in the settings `env` for a deliberate session. Change the hook only with a fixture in `tests/hooks_test.sh` for every case you handle.

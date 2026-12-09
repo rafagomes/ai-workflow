@@ -169,6 +169,25 @@ fi
 [ -n "$command_str" ] || allow_exit
 WD=$(json_field .cwd cwd) || WD=""
 [ -n "$WD" ] || WD="."
+if [ "$AGY_MODE" -eq 0 ] && [ "${tool:-}" = "run_shell_command" ]; then
+    gem_dir=""
+    for spec in \
+        ".tool_input.dir_path:tool_input.dir_path" \
+        ".tool_input.directory:tool_input.directory" \
+        ".args.dir_path:args.dir_path" \
+        ".args.directory:args.directory"
+    do
+        gem_dir=$(json_field "${spec%%:*}" "${spec#*:}") || gem_dir=""
+        [ -n "$gem_dir" ] && break
+    done
+    if [ -n "$gem_dir" ]; then
+        case "$gem_dir" in
+            /*) WD="$gem_dir" ;;
+            *) WD="$WD/$gem_dir" ;;
+        esac
+        [ ${#WD} -le 4096 ] || deny too-large "the working directory path is too long to track; use shorter paths"
+    fi
+fi
 
 [ ${#command_str} -le 131072 ] || deny too-large "the command is over 128 KB, too big to inspect; split it up or write it to a script file"
 

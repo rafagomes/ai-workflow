@@ -458,6 +458,40 @@ if command -v jq >/dev/null 2>&1; then
         ERR="$(gemini_payload args 'git push --force origin main' | PATH="$TMP/gem_nojq" "$BASH_BIN" "$GUARD" 2>&1 >/dev/null)" || RC=$?
         if [ "$RC" -eq 2 ] && [[ "$ERR" == *"[trunk-force-push]"* ]]; then ok; else fail "gemini python3 fallback on args.command should block (rc=$RC, $ERR)"; fi
     fi
+
+    # dir_path / directory alternate working directory for Gemini CLI run_shell_command
+    RC=0
+    ERR="$(jq -n --arg c 'git push --force' --arg d "$REPO_F" --arg dp "$REPO_T" \
+        '{tool_name:"run_shell_command",cwd:$d,tool_input:{command:$c,dir_path:$dp}}' | "$BASH_BIN" "$GUARD" 2>&1 >/dev/null)" || RC=$?
+    if [ "$RC" -eq 2 ] && [[ "$ERR" == *"[trunk-force-push]"* ]]; then ok; else fail "gemini dir_path targeting trunk should block bare force push (rc=$RC, $ERR)"; fi
+
+    RC=0
+    ERR="$(jq -n --arg c 'git push -f origin HEAD' --arg d "$REPO_F" --arg dp "$REPO_T" \
+        '{tool_name:"run_shell_command",cwd:$d,tool_input:{command:$c,directory:$dp}}' | "$BASH_BIN" "$GUARD" 2>&1 >/dev/null)" || RC=$?
+    if [ "$RC" -eq 2 ] && [[ "$ERR" == *"[trunk-force-push]"* ]]; then ok; else fail "gemini directory targeting trunk should block HEAD force push (rc=$RC, $ERR)"; fi
+
+    RC=0
+    ERR="$(jq -n --arg c 'git push -f origin @' --arg d "$TMP" \
+        '{tool_name:"run_shell_command",cwd:$d,args:{command:$c,dir_path:"repo"}}' | "$BASH_BIN" "$GUARD" 2>&1 >/dev/null)" || RC=$?
+    if [ "$RC" -eq 2 ] && [[ "$ERR" == *"[trunk-force-push]"* ]]; then ok; else fail "gemini relative args.dir_path targeting trunk should block @ force push (rc=$RC, $ERR)"; fi
+
+    RC=0
+    OUT="$(jq -n --arg c 'git push --force' --arg d "$REPO_T" --arg dp "$REPO_F" \
+        '{tool_name:"run_shell_command",cwd:$d,tool_input:{command:$c,dir_path:$dp}}' | "$BASH_BIN" "$GUARD" 2>"$TMP/gem_dir_allow.err")" || RC=$?
+    if [ "$RC" -eq 0 ] && [ -z "$OUT" ]; then ok; else fail "gemini dir_path targeting feature branch should allow bare force push (rc=$RC, out=$OUT)"; fi
+
+    LONG_DIR="$(python3 -c 'print("a" * 5000)')"
+    RC=0
+    ERR="$(jq -n --arg c 'git status' --arg d "$REPO_F" --arg dp "$LONG_DIR" \
+        '{tool_name:"run_shell_command",cwd:$d,tool_input:{command:$c,dir_path:$dp}}' | "$BASH_BIN" "$GUARD" 2>&1 >/dev/null)" || RC=$?
+    if [ "$RC" -eq 2 ] && [[ "$ERR" == *"[too-large]"* ]]; then ok; else fail "gemini overlong dir_path should fail closed as too-large (rc=$RC, $ERR)"; fi
+
+    if command -v python3 >/dev/null 2>&1; then
+        RC=0
+        ERR="$(jq -n --arg c 'git push --force' --arg d "$REPO_F" --arg dp "$REPO_T" \
+            '{tool_name:"run_shell_command",cwd:$d,args:{command:$c,directory:$dp}}' | PATH="$TMP/gem_nojq" "$BASH_BIN" "$GUARD" 2>&1 >/dev/null)" || RC=$?
+        if [ "$RC" -eq 2 ] && [[ "$ERR" == *"[trunk-force-push]"* ]]; then ok; else fail "gemini python3 fallback on args.directory should block (rc=$RC, $ERR)"; fi
+    fi
 fi
 
 # --- Antigravity payloads (toolCall.name=run_command, toolCall.args.CommandLine; exit 0 + JSON)

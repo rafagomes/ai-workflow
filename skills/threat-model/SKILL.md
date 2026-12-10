@@ -7,7 +7,7 @@ Create or update the threat model. Argument: $ARGUMENTS (an optional focus area;
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
-**Recommended model:** Claude Code `opus` xhigh or `fable` high · Codex `gpt-6.2-astra` xhigh · Copilot CLI `gpt-6.2-astra` xhigh or `claude-fable-5.2` high. [Models and effort](../../README.md#models-and-effort)
+**Recommended model:** Claude Code `opus` xhigh or `fable` high · Codex `gpt-6.2-astra` xhigh · Copilot CLI `gpt-6.2-astra` xhigh or `claude-fable-5.2` high · Gemini `gemini-4-carbon` high. [Models and effort](../../README.md#models-and-effort)
 
 ## Context Gathering
 
@@ -16,7 +16,7 @@ Before interviewing, understand the system's security surface:
 1. **Check for existing docs:**
    - Read `docs/THREAT_MODEL.md` — if revising, don't start from scratch
    - Read `docs/ARCHITECTURE.md` for system structure and trust boundaries
-   - Read the project's agent instructions (`AGENTS.md`, `CLAUDE.md` or `.github/copilot-instructions.md`, as applicable) and `README.md`
+   - Read the project's agent instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md` or `.github/copilot-instructions.md`, as applicable) and `README.md`
 
 2. **Survey the codebase** for auth, input handling, data access (raw SQL vs parameterized), secrets, exposed endpoints and service exposure (`docker-compose.yml`, deployment config).
 3. Summarize what you found — "Here's what I see from a security perspective: ..."

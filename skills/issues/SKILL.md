@@ -7,7 +7,7 @@ File GitHub milestones and issues for: $ARGUMENTS
 
 In hosts that do not substitute `$ARGUMENTS` (e.g. Codex), it is the text the user wrote after the skill name.
 
-**Recommended model:** Claude Code `sonnet` medium · Codex `gpt-6.2-sol` medium · Copilot CLI `gpt-6.2-sol` medium. [Models and effort](../../README.md#models-and-effort)
+**Recommended model:** Claude Code `sonnet` medium · Codex `gpt-6.2-sol` medium · Copilot CLI `gpt-6.2-sol` medium · Gemini `gemini-4-hydrogen` medium. [Models and effort](../../README.md#models-and-effort)
 
 ## What this skill does
 

@@ -8,14 +8,17 @@ This repo is two things: the `wf` Claude Code plugin, and the personal config fi
 
 - `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` — the plugin manifest and the marketplace that serves it
 - `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` — the same for Codex (no `version` either); `skills/<name>/agents/openai.yaml` is Codex's invocation policy, required for every skill that sets `disable-model-invocation`
+- `gemini-extension.json` — packaging manifest for Gemini CLI (requires `version` matching `CHANGELOG.md`)
+- `commands/wf/<name>.toml` — thin Gemini CLI `/wf:<name>` slash-command wrappers pointing to `skills/<name>/SKILL.md`
 - `skills/<name>/SKILL.md` — the plugin's skills, invoked as `/wf:<name>`
+- `skills/autopilot/references/` — detailed host-dispatch, resume/recovery, and writer-template references (keeps `autopilot/SKILL.md` under Antigravity's 24 KB limit)
 - `agents/reviewer.md` — the plugin's reviewer agent (`wf:reviewer`)
-- `hooks/hooks.json`, `hooks/guard.sh` — the plugin's guardrail hook (PreToolUse on Bash); tested by `tests/hooks_test.sh`
+- `hooks/hooks.json`, `hooks/gemini-hooks.json`, `hooks/antigravity-hooks.json`, `hooks/guard.sh` — the plugin's guardrail hook across Claude/Codex (`PreToolUse` on `Bash`), Gemini CLI (`BeforeTool` on `run_shell_command`), and Antigravity (`PreToolUse` on `run_command`); tested by `tests/hooks_test.sh`
 - `dotfiles/CLAUDE.md` — global defaults, symlinked to `~/.claude/CLAUDE.md` by `install.sh`
 - `settings.json` — your untracked settings, symlinked into `~/.claude/` by `install.sh`
 - `CLAUDE.md` (this file) — project-specific rules, loaded only when `cwd` is this repo
 - `extras/` — opt-in personal skills, only installed via `./install.sh --extra`
-- `tests/` — CI checks that run offline: `install_test.sh` (installer and uninstaller, including `--codex`), `hooks_test.sh`, `check_codex.py` (Codex manifests, skill frontmatter, `openai.yaml`) and `check_links.py` (Markdown links and anchors)
+- `tests/` — CI checks that run offline: `install_test.sh` (installer and uninstaller, including `--codex`), `hooks_test.sh`, `check_codex.py` (Codex manifests, skill frontmatter, `openai.yaml`), `check_gemini.py` (Gemini CLI manifest, hooks, `commands/wf/*.toml`, Gemini model guidance, 24 KB skill-body cap) and `check_links.py` (Markdown links and anchors)
 - `.github/` — `workflows/ci.yml` (free-only CI), issue templates and the PR template
 - `docs/` — the trunk-based workflow guide and the skill-quality notes
 
@@ -36,7 +39,7 @@ When you change something in this list (left), update the docs on the right in t
 | Skill behavior, args, or removal/rename | `skills/<name>/SKILL.md` (the source), `README.md` Skills table + tree, `CHANGELOG.md` |
 | Workflow convention (trunk rules, commit style, etc.) | `dotfiles/CLAUDE.md`, `docs/TRUNK_BASED_WORKFLOW.md`, `CHANGELOG.md` |
 | Adding/removing a skill | `README.md` Skills tables, `dotfiles/CLAUDE.md` "Toolkit" section, `.claude-plugin/marketplace.json` description if the count changes, `CHANGELOG.md` |
-| Plugin manifests (Claude or Codex), installer or symlink layout | `install.sh`, `uninstall.sh`, `README.md` install section + Codex section + tree, `CHANGELOG.md` |
+| Plugin manifests (Claude, Codex or Gemini CLI), installer or symlink layout | `install.sh`, `uninstall.sh`, `README.md` install/host sections + tree, `CHANGELOG.md` |
 | CI or test change (`tests/`, `.github/workflows/`) | `CONTRIBUTING.md` CI section, `CHANGELOG.md` |
 | New or repurposed top-level convention file | `README.md` repo-tree section |
 
@@ -44,12 +47,12 @@ If you're not sure whether a change is doc-relevant, it is. Default to updating 
 
 ## Versioning + releases
 
-- Version lives in `CHANGELOG.md` only — no `package.json`, `VERSION` file, or other source of truth. `plugin.json` deliberately has no `version`, so installed copies track the repository's commits.
+- Version lives in `CHANGELOG.md` (with `gemini-extension.json` carrying the matching `version` string required by Gemini CLI). `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` deliberately have no `version`, so installed copies track the repository's commits.
 - Bump via SemVer:
   - **patch** (`0.x.y` → `0.x.y+1`) — doc-only, typo, or internal cleanup with no behavior change
   - **minor** (`0.x.y` → `0.x+1.0`) — new skill, new flag, repositioned skill, new convention, anything users can observe
   - **major** (`0.x.y` → `1.0.0`) — breaking removal/rename of a skill, flag, or convention users may depend on
-- `main` is branch-protected (PR required, CI required, linear history), so a release is a PR: open `chore: release <version>` renaming `[Unreleased]` → `[<version>] - <YYYY-MM-DD>` with a fresh empty `[Unreleased]` above it (CHANGELOG only: T0, review skipped), merge it, then tag the merge commit `v<version>` on `main` and push the tag.
+- `main` is branch-protected (PR required, CI required, linear history), so a release is a PR: open `chore: release <version>` renaming `[Unreleased]` → `[<version>] - <YYYY-MM-DD>` with a fresh empty `[Unreleased]` above it and updating `version` in `gemini-extension.json` (T0 when CHANGELOG-only, or run `check_gemini.py`), merge it, then tag the merge commit `v<version>` on `main` and push the tag.
 
 ## Commit + PR style for this repo
 
@@ -73,6 +76,7 @@ If you're not sure whether a change is doc-relevant, it is. Default to updating 
   - `bash tests/install_test.sh`
   - `bash tests/hooks_test.sh`
   - `python3 -I tests/check_codex.py`
+  - `python3 -I tests/check_gemini.py`
   - `python3 -I tests/check_links.py`
 - Codex packaging can be loaded for real without a model call: with `CODEX_HOME` and `HOME` pointed at a scratch dir, `npx -y @openai/codex@0.167.1 plugin marketplace add "$PWD"` then `plugin marketplace list`. Never run a prompt against a model for this.
 

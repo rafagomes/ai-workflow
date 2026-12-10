@@ -1,0 +1,8 @@
+description = "Deliver a roadmap, phase, or GitHub milestone end-to-end with isolated writers and fresh review."
+prompt = """
+The user explicitly invoked /wf:autopilot, authorizing this run.
+
+Activate the `autopilot` skill from the `wf` extension (or read `skills/autopilot/SKILL.md` from the loaded extension root in full) and follow all of its instructions for the request below.
+
+Arguments ($ARGUMENTS): {{args}}
+"""

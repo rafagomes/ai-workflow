@@ -1,0 +1,6 @@
+description = "Implement a feature from a spec, slice, or GitHub issue with tests and verification."
+prompt = """
+Activate the `feature` skill from the `wf` extension (or read `skills/feature/SKILL.md` from the loaded extension root in full) and follow all of its instructions for the request below.
+
+Arguments ($ARGUMENTS): {{args}}
+"""

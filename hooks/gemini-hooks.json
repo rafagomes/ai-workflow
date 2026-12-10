@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "run_shell_command",
+        "hooks": [
+          {
+            "name": "wf-guard",
+            "type": "command",
+            "command": "bash \"$HOME/.gemini/extensions/wf/hooks/guard.sh\"",
+            "timeout": 10000
+          }
+        ]
+      }
+    ]
+  }
+}

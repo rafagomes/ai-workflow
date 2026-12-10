@@ -1,0 +1,6 @@
+description = "Write an Architecture Decision Record in docs/adr/."
+prompt = """
+Activate the `adr` skill from the `wf` extension (or read `skills/adr/SKILL.md` from the loaded extension root in full) and follow all of its instructions for the request below.
+
+Arguments ($ARGUMENTS): {{args}}
+"""

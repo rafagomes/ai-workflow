@@ -403,6 +403,155 @@ if command -v jq >/dev/null 2>&1; then
     mt="$(jq -r '.hooks.PreToolUse[0].matcher' "$REPO/hooks/hooks.json")"
     # shellcheck disable=SC2016 # the literal ${CLAUDE_PLUGIN_ROOT} is what we look for
     if [ "$mt" = Bash ] && [[ "$cmd" == *'${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh'* ]]; then ok; else fail "hooks.json should run guard.sh on Bash (got $mt, $cmd)"; fi
+
+    agy_cmd="$(jq -r '.["wf-guard"].PreToolUse[0].hooks[0].command' "$REPO/hooks/antigravity-hooks.json")"
+    agy_mt="$(jq -r '.["wf-guard"].PreToolUse[0].matcher' "$REPO/hooks/antigravity-hooks.json")"
+    # shellcheck disable=SC2016 # the literal $HOME/.gemini/config/wf/hooks/guard.sh is what we look for
+    if [ "$agy_mt" = run_command ] && [[ "$agy_cmd" == *'$HOME/.gemini/config/wf/hooks/guard.sh'* ]]; then ok; else fail "antigravity-hooks.json should run guard.sh on run_command (got $agy_mt, $agy_cmd)"; fi
+
+    gem_cmd="$(jq -r '.hooks.BeforeTool[0].hooks[0].command' "$REPO/hooks/gemini-hooks.json")"
+    gem_mt="$(jq -r '.hooks.BeforeTool[0].matcher' "$REPO/hooks/gemini-hooks.json")"
+    # shellcheck disable=SC2016 # the literal $HOME/.gemini/extensions/wf/hooks/guard.sh is what we look for
+    if [ "$gem_mt" = run_shell_command ] && [[ "$gem_cmd" == *'$HOME/.gemini/extensions/wf/hooks/guard.sh'* ]]; then ok; else fail "gemini-hooks.json should run guard.sh on run_shell_command (got $gem_mt, $gem_cmd)"; fi
+fi
+
+# --- Gemini CLI payloads (tool_name=run_shell_command, tool_input.command or args.command)
+gemini_payload() {
+    local field="$1" cmd="$2" cwd="${3:-$REPO_T}"
+    jq -n --arg f "$field" --arg c "$cmd" --arg d "$cwd" \
+        '{tool_name:"run_shell_command",cwd:$d,($f):{command:$c}}'
+}
+gemini_blocked() {
+    local rule="$1" field="$2" cmd="$3"
+    local out err rc=0
+    out="$(gemini_payload "$field" "$cmd" | "$BASH_BIN" "$GUARD" 2>"$TMP/gem.err")" || rc=$?
+    err="$(cat "$TMP/gem.err")"
+    if [ "$rc" -ne 2 ]; then fail "gemini ($field) should block ($rule): $cmd (rc=$rc)"
+    elif [ -n "$out" ]; then fail "gemini ($field) should leave stdout empty on block: $out"
+    elif [[ "$err" != *"[$rule]"* ]]; then fail "gemini ($field) stderr should name rule $rule: $err"
+    else ok; fi
+}
+gemini_allowed() {
+    local field="$1" cmd="$2"
+    local out err rc=0
+    out="$(gemini_payload "$field" "$cmd" | "$BASH_BIN" "$GUARD" 2>"$TMP/gem.err")" || rc=$?
+    err="$(cat "$TMP/gem.err")"
+    if [ "$rc" -ne 0 ] || [ -n "$out" ]; then fail "gemini ($field) should allow cleanly: $cmd (rc=$rc, out=$out, err=$err)"; else ok; fi
+}
+
+if command -v jq >/dev/null 2>&1; then
+    for field in tool_input args; do
+        gemini_blocked no-verify "$field" 'git commit --no-verify -m x'
+        gemini_blocked trunk-force-push "$field" 'git push --force origin main'
+        gemini_blocked pr-approve "$field" 'gh pr review --approve'
+        gemini_allowed "$field" 'git status'
+        gemini_allowed "$field" 'git push --force origin feat/ok'
+    done
+
+    RC=0
+    OUT="$(jq -n --arg d "$REPO_T" '{tool_name:"read_file",cwd:$d,tool_input:{path:"README.md"}}' | "$BASH_BIN" "$GUARD" 2>/dev/null)" || RC=$?
+    if [ "$RC" -eq 0 ] && [ -z "$OUT" ]; then ok; else fail "gemini non-shell tool should allow cleanly (rc=$RC, out=$OUT)"; fi
+
+    if command -v python3 >/dev/null 2>&1; then
+        mkbin "$TMP/gem_nojq" jq
+        RC=0
+        ERR="$(gemini_payload args 'git push --force origin main' | PATH="$TMP/gem_nojq" "$BASH_BIN" "$GUARD" 2>&1 >/dev/null)" || RC=$?
+        if [ "$RC" -eq 2 ] && [[ "$ERR" == *"[trunk-force-push]"* ]]; then ok; else fail "gemini python3 fallback on args.command should block (rc=$RC, $ERR)"; fi
+    fi
+
+    # dir_path / directory alternate working directory for Gemini CLI run_shell_command
+    RC=0
+    ERR="$(jq -n --arg c 'git push --force' --arg d "$REPO_F" --arg dp "$REPO_T" \
+        '{tool_name:"run_shell_command",cwd:$d,tool_input:{command:$c,dir_path:$dp}}' | "$BASH_BIN" "$GUARD" 2>&1 >/dev/null)" || RC=$?
+    if [ "$RC" -eq 2 ] && [[ "$ERR" == *"[trunk-force-push]"* ]]; then ok; else fail "gemini dir_path targeting trunk should block bare force push (rc=$RC, $ERR)"; fi
+
+    RC=0
+    ERR="$(jq -n --arg c 'git push -f origin HEAD' --arg d "$REPO_F" --arg dp "$REPO_T" \
+        '{tool_name:"run_shell_command",cwd:$d,tool_input:{command:$c,directory:$dp}}' | "$BASH_BIN" "$GUARD" 2>&1 >/dev/null)" || RC=$?
+    if [ "$RC" -eq 2 ] && [[ "$ERR" == *"[trunk-force-push]"* ]]; then ok; else fail "gemini directory targeting trunk should block HEAD force push (rc=$RC, $ERR)"; fi
+
+    RC=0
+    ERR="$(jq -n --arg c 'git push -f origin @' --arg d "$TMP" \
+        '{tool_name:"run_shell_command",cwd:$d,args:{command:$c,dir_path:"repo"}}' | "$BASH_BIN" "$GUARD" 2>&1 >/dev/null)" || RC=$?
+    if [ "$RC" -eq 2 ] && [[ "$ERR" == *"[trunk-force-push]"* ]]; then ok; else fail "gemini relative args.dir_path targeting trunk should block @ force push (rc=$RC, $ERR)"; fi
+
+    RC=0
+    OUT="$(jq -n --arg c 'git push --force' --arg d "$REPO_T" --arg dp "$REPO_F" \
+        '{tool_name:"run_shell_command",cwd:$d,tool_input:{command:$c,dir_path:$dp}}' | "$BASH_BIN" "$GUARD" 2>"$TMP/gem_dir_allow.err")" || RC=$?
+    if [ "$RC" -eq 0 ] && [ -z "$OUT" ]; then ok; else fail "gemini dir_path targeting feature branch should allow bare force push (rc=$RC, out=$OUT)"; fi
+
+    LONG_DIR="$(python3 -c 'print("a" * 5000)')"
+    RC=0
+    ERR="$(jq -n --arg c 'git status' --arg d "$REPO_F" --arg dp "$LONG_DIR" \
+        '{tool_name:"run_shell_command",cwd:$d,tool_input:{command:$c,dir_path:$dp}}' | "$BASH_BIN" "$GUARD" 2>&1 >/dev/null)" || RC=$?
+    if [ "$RC" -eq 2 ] && [[ "$ERR" == *"[too-large]"* ]]; then ok; else fail "gemini overlong dir_path should fail closed as too-large (rc=$RC, $ERR)"; fi
+
+    if command -v python3 >/dev/null 2>&1; then
+        RC=0
+        ERR="$(jq -n --arg c 'git push --force' --arg d "$REPO_F" --arg dp "$REPO_T" \
+            '{tool_name:"run_shell_command",cwd:$d,args:{command:$c,directory:$dp}}' | PATH="$TMP/gem_nojq" "$BASH_BIN" "$GUARD" 2>&1 >/dev/null)" || RC=$?
+        if [ "$RC" -eq 2 ] && [[ "$ERR" == *"[trunk-force-push]"* ]]; then ok; else fail "gemini python3 fallback on args.directory should block (rc=$RC, $ERR)"; fi
+    fi
+fi
+
+# --- Antigravity payloads (toolCall.name=run_command, toolCall.args.CommandLine; exit 0 + JSON)
+agy_payload() {
+    local cmd="$1" cwd="${2:-$REPO_T}" tool="${3:-run_command}"
+    jq -n --arg c "$cmd" --arg d "$cwd" --arg t "$tool" \
+        '{cwd:$d,toolCall:{id:"toolu_01",name:$t,args:{CommandLine:$c}}}'
+}
+agy_blocked() {
+    local rule="$1" cmd="$2"
+    local out rc=0 dec reason
+    out="$(agy_payload "$cmd" | "$BASH_BIN" "$GUARD" 2>/dev/null)" || rc=$?
+    if [ "$rc" -ne 0 ]; then fail "antigravity should exit 0 on deny ($rule): $cmd (rc=$rc)"; return; fi
+    dec="$(printf '%s' "$out" | jq -r '.decision // empty' 2>/dev/null || true)"
+    reason="$(printf '%s' "$out" | jq -r '.reason // empty' 2>/dev/null || true)"
+    if [ "$dec" != "deny" ]; then fail "antigravity should emit decision=deny ($rule): $cmd (out=$out)"
+    elif [[ "$reason" != *"[$rule]"* ]]; then fail "antigravity reason should name rule $rule: $reason"
+    else ok; fi
+}
+agy_allowed() {
+    local cmd="$1" tool="${2:-run_command}"
+    local out rc=0
+    out="$(agy_payload "$cmd" "$REPO_T" "$tool" | "$BASH_BIN" "$GUARD" 2>/dev/null)" || rc=$?
+    if [ "$rc" -ne 0 ] || [ "$out" != "{}" ]; then fail "antigravity should exit 0 with {} ($tool): $cmd (rc=$rc, out=$out)"; else ok; fi
+}
+
+if command -v jq >/dev/null 2>&1; then
+    agy_blocked no-verify 'git commit --no-verify -m x'
+    agy_blocked trunk-force-push 'git push --force origin main'
+    agy_blocked pr-approve 'gh pr review --approve'
+    agy_allowed 'git status'
+    agy_allowed 'git push --force origin feat/ok'
+    agy_allowed 'README.md' 'read_file'
+
+    RC=0
+    OUT="$(agy_payload 'git push --force origin main' | WF_GUARD=off "$BASH_BIN" "$GUARD" 2>/dev/null)" || RC=$?
+    if [ "$RC" -eq 0 ] && [ "$OUT" = "{}" ]; then ok; else fail "antigravity WF_GUARD=off should exit 0 with {} (rc=$RC, out=$OUT)"; fi
+
+    if command -v timeout >/dev/null 2>&1 || command -v perl >/dev/null 2>&1; then
+        RC=0
+        OUT="$(agy_payload 'git status' | WF_GUARD_TIMEOUT=0.001 "$BASH_BIN" "$GUARD" 2>/dev/null)" || RC=$?
+        dec="$(printf '%s' "$OUT" | jq -r '.decision // empty' 2>/dev/null || true)"
+        reason="$(printf '%s' "$OUT" | jq -r '.reason // empty' 2>/dev/null || true)"
+        if [ "$RC" -eq 0 ] && [ "$dec" = "deny" ] && [[ "$reason" == *"[too-slow]"* ]]; then ok; else fail "antigravity timeout should emit deny [too-slow] (rc=$RC, out=$OUT)"; fi
+    fi
+
+    if command -v python3 >/dev/null 2>&1; then
+        mkbin "$TMP/agy_nojq" jq
+        RC=0
+        OUT="$(agy_payload 'git push --force origin main' | PATH="$TMP/agy_nojq" "$BASH_BIN" "$GUARD" 2>/dev/null)" || RC=$?
+        dec="$(printf '%s' "$OUT" | jq -r '.decision // empty' 2>/dev/null || true)"
+        reason="$(printf '%s' "$OUT" | jq -r '.reason // empty' 2>/dev/null || true)"
+        if [ "$RC" -eq 0 ] && [ "$dec" = "deny" ] && [[ "$reason" == *"[trunk-force-push]"* ]]; then ok; else fail "antigravity python3 fallback should emit deny JSON (rc=$RC, out=$OUT)"; fi
+    fi
+
+    # False-positive guard: Claude Bash command text containing "toolCall": must still use Claude exit 2 + stderr
+    RC=0
+    OUT="$(payload 'echo '\''{"toolCall":1}'\'' && git push --force origin main' "$REPO_T" | "$BASH_BIN" "$GUARD" 2>"$TMP/fp.err")" || RC=$?
+    ERR="$(cat "$TMP/fp.err")"
+    if [ "$RC" -eq 2 ] && [ -z "$OUT" ] && [[ "$ERR" == *"[trunk-force-push]"* ]]; then ok; else fail "Claude Bash containing toolCall text must still exit 2 + stderr (rc=$RC, out=$OUT, err=$ERR)"; fi
 fi
 
 echo "hooks_test: $PASS passed, $FAIL failed"

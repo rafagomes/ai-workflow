@@ -1,0 +1,6 @@
+description = "Design a product's UI, brand guide, and screens in Paper."
+prompt = """
+Activate the `design` skill from the `wf` extension (or read `skills/design/SKILL.md` from the loaded extension root in full) and follow all of its instructions for the request below.
+
+Arguments ($ARGUMENTS): {{args}}
+"""
